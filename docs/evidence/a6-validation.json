@@ -1,0 +1,17 @@
+{
+  "task": "A6",
+  "baseline_status": "deferred",
+  "baseline_validated": false,
+  "handoff_accepted": false,
+  "teammate_review": "pending",
+  "run_directory": "results/a6-baseline",
+  "metrics": null,
+  "scope": "FP32 default, calibration only; no approximation or held-out result",
+  "raw_artifacts_committed": false,
+  "run_id": "93704e88cb1e42b2aa460d09c3a94d09",
+  "attempted": 0,
+  "blockers": [
+    "Available memory 2860974080 bytes below required 6442450944 bytes",
+    "Teammate review remains pending"
+  ]
+}
