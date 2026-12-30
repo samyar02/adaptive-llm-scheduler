@@ -9,7 +9,7 @@ Track execution on the [GitHub board](https://github.com/users/samyar02/projects
 - [x] A1: Select model, hardware, and backend; investigate every required control (5). [Feasibility audit](feasibility.md) complete; teammate review pending. Runtime validation belongs to A3/B1–B4.
 - [x] A2: Select dataset, quality metric, splits, and quality criterion (5). [Protocol](evaluation-protocol.md), configuration and tested scorer complete; teammate review pending. Calibration/model runs remain later tasks.
 - [x] A3: Implement backend contract and default inference (8). [Backend guide](backend.md), CPU checkpoint smoke, repeatability check and 12 passing tests complete; teammate review pending.
-- [ ] A4: Implement reproducible offline experiment runner (5).
+- [x] A4: Implement reproducible offline experiment runner (5). [Runner guide](experiments.md), deterministic manifests, request journaling and failure tests complete; teammate review pending. Real dataset smoke deferred by the unchanged 6 GiB memory gate; rerun when resources permit.
 - [ ] A5: Implement profiling records and measurement instrumentation (5).
 - [ ] A6: Validate baseline and publish teammate handoff (2).
 

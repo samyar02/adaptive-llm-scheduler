@@ -1,5 +1,7 @@
 # Tests
 
+`test_experiments.py` checks offline preparation, duplicates/exclusions, manifest/protocol validation, held-out opt-in, failure journaling, reference isolation and interrupted/deferred initialization using synthetic fixtures. These tests require no downloaded dataset or model.
+
 Run standard-library tests from the repository root after the editable install with `python -m unittest discover -s tests -v`. `test_evaluation.py` checks hand-verified exact-match scores, reference withholding, input validation, reproducible selection, duplicate handling and split isolation. It uses synthetic text and needs neither a model nor downloaded data.
 
 `test_backend.py` covers configuration rejection and input envelopes without optional dependencies. With the pinned backend installed, it also runs a tiny random Llama offline to check deterministic generation, new-token decoding, stage hooks, eval/no-grad behavior and failure on nonfinite logits. These are functional tests, not quality measurements.

@@ -34,9 +34,13 @@ Use pinned English LAMBADA with custom, disjoint 256-example calibration/evaluat
 
 The real pinned checkpoint ran on the selected CPU and passed repeated-output validation. All 12 tests passed with model tests enabled. See [backend instructions](backend.md), [validation evidence](evidence/a3-validation.json) and [teammate handoff](TEAMMATE_HANDOFF.md). A3 validates only the default FP32 path; A1's other feasibility classifications remain unimplemented/unverified. The selected RSS/available-memory budget is a future runner/profiler responsibility, not an OS-enforced backend limit.
 
+## A4 experiment runner
+
+`experiments.py` implements offline preparation and a single static-configuration pass. It verifies the pinned dataset checksum and frozen A2 protocol, reconstructs manifests before runs, blocks accidental held-out execution, and journals outputs/failures while keeping references outside backend requests. Run snapshots include seeds, effective backend, dependency/hardware metadata, Git/source identity and manifest digest. Resource admission checks A1's 6 GiB available-memory threshold; the actual smoke attempt was deferred and is not a completed benchmark. See [runner guide](experiments.md). Profiling/peak-RSS instrumentation remains A5; approximation and scheduling remain deferred.
+
 ## Open decisions
 
-- Tokenizer-filtered dataset manifests and experiment execution (A4).
+- Retry the dataset smoke with adequate available RAM; full baseline validation remains A6.
 - Implementation and validation of approximation controls, including unsupported-path disposition (B1–B4).
 - Empirical quality measurements and early-exit calibration for the A2 protocol (B4/B5).
 - Queueing, concurrency, admission, and cancellation behavior.

@@ -1,0 +1,38 @@
+{
+  "task": "A4",
+  "scope": "real dataset preparation and admission deferral; functional runner tests use labelled synthetic backends",
+  "counts": {
+    "source_rows": 5153,
+    "malformed": 0,
+    "empty_tokens": 0,
+    "overlong": 0,
+    "eligible_rows": 5153,
+    "unique_eligible": 5151,
+    "duplicates": 2
+  },
+  "partition_sizes": {
+    "calibration": 256,
+    "evaluation": 256,
+    "reserve": 4639
+  },
+  "manifest_sha256": "5f93023207fb655cedf348108a713651f944f6a5bb7520d50e7fd1aaf6d64b4a",
+  "protocol_sha256": "4bbb52c9dae5983bba86336c06e575a2f84059001a4bb7564c3b488cd539ab09",
+  "dataset_sha256": "4aa8d02cd17c719165fc8a7887fddd641f43fcafa4b1c806ca8abc31fabdb226",
+  "real_smoke": {
+    "status": "deferred",
+    "attempted": 0,
+    "requested": 8,
+    "error_type": "RunDeferred",
+    "admission_error": "Available memory 2380455936 bytes below required 6442450944 bytes",
+    "quality_result": null
+  },
+  "raw_artifacts_committed": false,
+  "heldout_model_requests": 0,
+  "tests": {
+    "run": 18,
+    "passed": 17,
+    "skipped": 1,
+    "skipped_check": "opt-in cached-real-model A3 test; A4 real execution deferred by memory gate"
+  },
+  "implementation_sha256": "0cd2a1299b17b28bc84a0d1efea0c4fb35412f28f3d51c6c336e3ce55a421456"
+}

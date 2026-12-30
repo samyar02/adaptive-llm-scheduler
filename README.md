@@ -6,7 +6,7 @@ The scheduler aims to preserve output quality while improving on-time completion
 
 ## Status
 
-The CPU FP32 baseline backend and quality scorer are implemented and tested. Approximation adapters, the dataset experiment runner, resource profiling and scheduling remain pending. No dataset benchmark results are claimed.
+The CPU FP32 baseline, quality scorer and offline experiment runner are implemented and tested. Deterministic dataset manifests have been prepared. Approximation adapters, resource profiling and scheduling remain pending. The dataset smoke was deferred by the memory gate; no dataset benchmark results are claimed.
 
 ## Development
 
@@ -23,7 +23,7 @@ python -m unittest discover -s tests -v
 
 The base package has no runtime dependencies. For real inference, use the [backend setup and smoke command](docs/backend.md) and [validated Windows CPU package pins](requirements/backend-cpu-windows.lock.txt). A3 validated the pinned SmolLM2-135M baseline locally, including repeated outputs. The [feasibility audit](docs/feasibility.md) retains approximation limitations; FP16/FP6/INT8/INT4 and custom controls are not implemented by A3.
 
-The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English LAMBADA, disjoint calibration/evaluation subsets and a tested exact-match scorer. Dataset preparation, model runs and early-exit calibration remain pending.
+The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English LAMBADA, disjoint calibration/evaluation subsets and a tested exact-match scorer. Use the [A4 runner guide](docs/experiments.md) for preparation, offline execution, run artifacts and the resource-related smoke deferral. Early-exit calibration remains pending.
 
 ## Repository map
 
@@ -39,4 +39,4 @@ The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English
 
 Only **Phase 1** is active: model/dataset selection, quality definition, available approximation implementations, and per-option latency/quality measurements.
 
-Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), [ownership/workflow guide](docs/BOARD.md), and [Arian's handoff checklist](docs/TEAMMATE_HANDOFF.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is owned by Arian-Akbari. A1–A3 deliverables are complete pending teammate review; A4 is next. Adaptive scheduling and workload-level evaluation belong to Phase 2.
+Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), [ownership/workflow guide](docs/BOARD.md), and [Arian's handoff checklist](docs/TEAMMATE_HANDOFF.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is owned by Arian-Akbari. A1–A4 implementation deliverables are complete pending teammate review; A5 is next. The dataset smoke still needs a retry with adequate memory. Adaptive scheduling and workload-level evaluation belong to Phase 2.
