@@ -6,7 +6,7 @@ The scheduler aims to preserve output quality while improving on-time completion
 
 ## Status
 
-The CPU FP32 baseline, quality scorer, offline runner and CPU profiling instrumentation are implemented and tested. Deterministic dataset manifests have been prepared. Phase 1 approximation controls, matched profiling and report generation have synthetic tests; selected-hardware option runs and the final report remain pending. Dataset and model-profiling runs were deferred by the memory gate; no dataset benchmark results are claimed.
+The CPU FP32 baseline, quality scorer, offline runner and CPU profiling instrumentation are implemented and tested. The pinned dataset manifest has been prepared. Phase 1 approximation controls, matched profiling and report generation have automated tests; a one-request integration profile completed on macOS. Selected-hardware option runs and the final report remain pending. No Windows dataset benchmark results are claimed.
 
 ## Development
 
@@ -41,4 +41,4 @@ See the [A5 profiling guide](docs/profiling.md) for repeat/warmup handling, serv
 
 Only **Phase 1** is active: model/dataset selection, quality definition, available approximation implementations, and per-option latency/quality measurements.
 
-Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), [ownership/workflow guide](docs/BOARD.md), and [Arian's handoff checklist](docs/TEAMMATE_HANDOFF.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is owned by Arian-Akbari. A1â€“A4 implementation deliverables are complete pending teammate review; A5 is next. The dataset smoke still needs a retry with adequate memory. Adaptive scheduling and workload-level evaluation belong to Phase 2.
+Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), [ownership/workflow guide](docs/BOARD.md), and [Arian's handoff checklist](docs/TEAMMATE_HANDOFF.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is owned by Arian-Akbari. A1–A5 code is present; A6 baseline validation and the selected-hardware B5/B6 results remain pending. Adaptive scheduling and workload-level evaluation belong to Phase 2.
