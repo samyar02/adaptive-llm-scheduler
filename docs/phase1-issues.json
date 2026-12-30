@@ -116,7 +116,7 @@
     "code": "B1",
     "title": "Implement available FP16, FP6, INT8 and INT4 modes",
     "points": 8,
-    "owner": "teammate",
+    "owner": "Arian-Akbari",
     "dependencies": [
       "A6"
     ],
@@ -128,13 +128,14 @@
       "For unavailable formats retain the requirement, concrete blocker and proposed resolution/course-review disposition; do not invent timings or imply emulation is acceleration."
     ],
     "number": 7,
-    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/7"
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/7",
+    "github_assignee_status": "ineligible_as_of_ownership_update"
   },
   {
     "code": "B2",
     "title": "Implement configurable attention-window approximation",
     "points": 5,
-    "owner": "teammate",
+    "owner": "Arian-Akbari",
     "dependencies": [
       "A6"
     ],
@@ -146,13 +147,14 @@
       "Keep the control static/configurable; runtime budget-based selection belongs to Phase 2."
     ],
     "number": 8,
-    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/8"
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/8",
+    "github_assignee_status": "ineligible_as_of_ownership_update"
   },
   {
     "code": "B3",
     "title": "Implement token reduction and record processed token counts",
     "points": 5,
-    "owner": "teammate",
+    "owner": "Arian-Akbari",
     "dependencies": [
       "A6"
     ],
@@ -164,13 +166,14 @@
       "Document backend constraints and unsupported status with evidence where applicable; do not describe reduced output length alone as dropping processed input tokens."
     ],
     "number": 9,
-    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/9"
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/9",
+    "github_assignee_status": "ineligible_as_of_ownership_update"
   },
   {
     "code": "B4",
     "title": "Implement early exit controlled by the quality criterion",
     "points": 5,
-    "owner": "teammate",
+    "owner": "Arian-Akbari",
     "dependencies": [
       "A6"
     ],
@@ -182,13 +185,14 @@
       "Validate the criterion on calibration data and document limitations; unsupported early-exit architectures require evidence and explicit disposition."
     ],
     "number": 10,
-    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/10"
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/10",
+    "github_assignee_status": "ineligible_as_of_ownership_update"
   },
   {
     "code": "B5",
     "title": "Profile all available options against matched static baselines",
     "points": 5,
-    "owner": "teammate",
+    "owner": "Arian-Akbari",
     "dependencies": [
       "B1",
       "B2",
@@ -203,13 +207,14 @@
       "Ensure recorded effective settings match requested settings; label emulated/simulated results clearly. Do not start adaptive-policy, budget or arrival-rate sweeps."
     ],
     "number": 11,
-    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/11"
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/11",
+    "github_assignee_status": "ineligible_as_of_ownership_update"
   },
   {
     "code": "B6",
     "title": "Publish Phase 1 report, figures and reproducibility bundle",
     "points": 2,
-    "owner": "teammate",
+    "owner": "Arian-Akbari",
     "dependencies": [
       "B5"
     ],
@@ -221,6 +226,7 @@
       "Obtain samyar02 review and document Phase 2 handoff: remaining-time/resource-aware policy, budget/load plots, deadline misses and on-time completions remain deferred."
     ],
     "number": 12,
-    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/12"
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/12",
+    "github_assignee_status": "ineligible_as_of_ownership_update"
   }
 ]

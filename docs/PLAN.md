@@ -13,7 +13,7 @@ Track execution on the [GitHub board](https://github.com/users/samyar02/projects
 - [ ] A5: Implement profiling records and measurement instrumentation (5).
 - [ ] A6: Validate baseline and publish teammate handoff (2).
 
-## Second half — reserved for teammate — 30 estimated points
+## Second half — Arian-Akbari — 30 estimated points
 
 - [ ] B1: Implement and validate available precision modes (8).
 - [ ] B2: Implement attention-window approximation (5).

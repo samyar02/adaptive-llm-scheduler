@@ -37,4 +37,4 @@ The scaffold has no runtime dependencies. A1 selected a CPU backend with [option
 
 Only **Phase 1** is active: model/dataset selection, quality definition, available approximation implementations, and per-option latency/quality measurements.
 
-Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), and [ownership/workflow guide](docs/BOARD.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is reserved for the teammate. Start with A1. Adaptive scheduling and workload-level evaluation belong to Phase 2.
+Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), and [ownership/workflow guide](docs/BOARD.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is owned by Arian-Akbari. A1 is complete; A2 is next. Adaptive scheduling and workload-level evaluation belong to Phase 2.

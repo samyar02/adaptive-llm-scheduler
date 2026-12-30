@@ -6,7 +6,7 @@ Milestone: **Phase 1 — approximation implementation and profiling**. Twelve is
 
 ## Ownership
 
-`owner:samyar02` covers A1–A6, assigned to samyar02. `owner:teammate` reserves B1–B6 until the teammate username is known. Reserved issues remain unassigned and must not be automatically claimed by samyar02 or a coding agent. No collaborator invitation or permission change is needed for planning.
+`owner:samyar02` covers A1–A6, assigned to samyar02. `owner:Arian-Akbari` reserves B1–B6 for [Arian-Akbari](https://github.com/Arian-Akbari). GitHub currently reports this account as ineligible for issue assignment, so the assignee fields remain empty; named ownership is recorded in labels and issue bodies. Do not automatically claim this work as samyar02 or a coding agent. No collaborator invitation or permission change was made.
 
 The first half delivers the backend and measurement pipeline; the second half implements approximation controls and produces Phase 1 evidence. Review each other's pull requests. A6 must be accepted before B implementation; feasibility research and interface discussion can happen earlier.
 
@@ -14,7 +14,7 @@ The first half delivers the backend and measurement pipeline; the second half im
 
 Todo → In Progress → Done. `state:blocked` indicates unmet issue dependencies; remove it only when their acceptance criteria are met. Use `state:review` while a PR awaits the other teammate. Move to Done after review, relevant checks, and acceptance evidence. Limit active implementation to one issue per person.
 
-Filter by `owner:samyar02` or `owner:teammate`. Each issue has `phase:1`, its milestone, point estimate label, dependency references, deliverables, and acceptance checkboxes. Issue order is A1–A6 then B1–B6. No dates are invented.
+Filter by `owner:samyar02` or `owner:Arian-Akbari`. Each issue has `phase:1`, its milestone, point estimate label, dependency references, deliverables, and acceptance checkboxes. Issue order is A1–A6 then B1–B6. No dates are invented.
 
 A6 packages environment setup, pinned model/dataset revisions, quality definition, backend API, profiling schema, baseline commands, support findings, and open risks. B6 packages implemented controls, matched option profiles, quality/latency analysis, and limitations.
 
