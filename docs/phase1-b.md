@@ -1,0 +1,27 @@
+# Phase 1 approximation runs
+
+Run from the repository root on the selected Windows CPU with the pinned Python,
+Torch, and Transformers versions in `requirements/backend-cpu-windows.lock.txt`.
+Keep model and dataset files local under ignored `models/` and `data/`. The A4
+manifest must already exist and match the pinned dataset checksum.
+
+1. Prepare and verify the manifest:
+   `python -m adaptive_llm_scheduler.experiments prepare --config configs/phase1-calibration.json`
+2. Calibrate early exit on the 256 calibration requests:
+   `python -m adaptive_llm_scheduler.experiments calibrate --config configs/phase1-calibration.json`
+3. Freeze the selected pair in `results/phase1-calibration/early-exit-calibration.json`.
+   If `selected` is null, early exit is omitted from the suite.
+4. Run matched held-out profiles, including the selected exit if eligible:
+   `python -m adaptive_llm_scheduler.profiling --config configs/phase1-evaluation.json --suite --allow-evaluation --calibration results/phase1-calibration/early-exit-calibration.json`
+5. Install the optional plotting dependency, then build the report:
+   `python -m pip install -r requirements/report.txt`
+   `python -m adaptive_llm_scheduler.reporting results/phase1-suite`
+
+Use a fresh `output_dir` for retries. A nonzero suite exit means at least one
+configuration failed; inspect `suite.json` and each `profile.json`. Report
+generation rejects incomplete or unmatched profiles. Request latency excludes
+model preparation but includes token selection, exit checks, and fallback.
+Peak RSS includes preparation. Energy remains unavailable without a validated
+CPU joule meter. FP6/INT4 references are FP32 execution after weight rounding.
+The report and raw measurements stay under ignored `results/`; publish only
+reviewed aggregate artifacts, with their environment and protocol identities.

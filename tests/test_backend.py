@@ -12,15 +12,26 @@ from adaptive_llm_scheduler.backend import (
 
 class ConfigurationTests(unittest.TestCase):
     def test_only_implemented_controls_are_accepted(self):
-        ExecutionOptions().validate()
-        for options in [ExecutionOptions(precision="float16"),
-                        ExecutionOptions(precision="fp6"),
-                        ExecutionOptions(precision="int8"),
-                        ExecutionOptions(precision="int4"),
-                        ExecutionOptions(attention_window=128),
-                        ExecutionOptions(token_keep_ratio=0.5),
-                        ExecutionOptions(exit_depth=15)]:
+        for precision in ["float32", "float16", "fp6", "int8", "int4"]:
+            ExecutionOptions(precision=precision).validate()
+        ExecutionOptions(token_keep_ratio=0.5).validate()
+        ExecutionOptions(attention_window=2).validate()
+        for options in [ExecutionOptions(precision="bf16"),
+                        ExecutionOptions(attention_window=8, exit_depth=10,
+                                         exit_threshold=0.9)]:
             with self.assertRaises(UnsupportedConfiguration):
+                options.validate()
+        for ratio in [0, -0.5, 1.1, float("nan"), True]:
+            with self.assertRaises(ValueError):
+                ExecutionOptions(token_keep_ratio=ratio).validate()
+        for window in [0, 1, 1.5, True]:
+            with self.assertRaises(ValueError):
+                ExecutionOptions(attention_window=window).validate()
+        for options in [ExecutionOptions(exit_depth=15),
+                        ExecutionOptions(exit_threshold=0.9),
+                        ExecutionOptions(exit_depth=9, exit_threshold=0.9),
+                        ExecutionOptions(exit_depth=10, exit_threshold=1.1)]:
+            with self.assertRaises(ValueError):
                 options.validate()
 
     def test_config_and_request_envelopes(self):
@@ -101,14 +112,18 @@ class TinyModelTests(unittest.TestCase):
         self.assertIn("decoder.2.attention", stages)
         self.assertIn("decoder.2.mlp", stages)
         self.assertTrue(self.backend.capabilities[0].supported)
-        self.assertTrue(all(not c.supported for c in self.backend.capabilities[1:]))
+        self.assertTrue(all(c.supported for c in self.backend.capabilities[:3]))
+        self.assertTrue(self.backend.capabilities[4].supported)
+        self.assertTrue(self.backend.capabilities[5].supported)
+        self.assertTrue(self.backend.capabilities[6].supported)
+        self.assertTrue(self.backend.capabilities[7].supported)
 
     def test_no_truncation_or_unsupported_option_substitution(self):
         for request in [InferenceRequest(" ".join(["one"] * 9)),
                         InferenceRequest("one", 65)]:
             with self.assertRaises(ValueError):
                 self.backend.generate(request)
-        with self.assertRaises(UnsupportedConfiguration):
+        with self.assertRaises(ValueError):
             self.backend.generate(InferenceRequest("one"), ExecutionOptions(exit_depth=1))
 
     def test_nonfinite_scores_fail_instead_of_being_repaired(self):
@@ -122,6 +137,44 @@ class TinyModelTests(unittest.TestCase):
                 self.backend.generate(InferenceRequest("one two", 2))
         finally:
             handle.remove()
+
+    def test_token_reduction_records_processed_count(self):
+        options = ExecutionOptions(token_keep_ratio=0.5)
+        result = self.backend.generate(InferenceRequest("one two three four", 2), options)
+        self.assertEqual(result.input_token_count, 2)
+        self.assertEqual(result.effective_settings["original_input_token_count"], 4)
+        self.assertEqual(result.effective_settings["processed_input_token_count"], 2)
+
+    def test_sliding_window_and_full_window_equivalence(self):
+        request = InferenceRequest("one two three four", 3)
+        baseline = self.backend.generate(request)
+        full = self.backend.generate(request, ExecutionOptions(attention_window=16))
+        self.assertEqual(full.generated_token_ids, baseline.generated_token_ids)
+        short = self.backend.generate(request, ExecutionOptions(attention_window=2))
+        self.assertTrue(short.generated_token_ids)
+        self.assertLessEqual(short.effective_settings["max_cached_kv_tokens"], 1)
+
+    def test_fixed_precision_modes_do_not_silently_switch(self):
+        import torch
+        from transformers import LlamaConfig, LlamaForCausalLM
+        config = LlamaConfig(vocab_size=16, hidden_size=16, intermediate_size=32,
+                             num_hidden_layers=2, num_attention_heads=2,
+                             num_key_value_heads=1, max_position_embeddings=1024)
+        config._attn_implementation = "eager"
+        precisions = ["fp6", "int4"]
+        if {"x86", "fbgemm"} & set(torch.backends.quantized.supported_engines):
+            precisions.append("int8")
+        for precision in precisions:
+            torch.manual_seed(42)
+            model = LlamaForCausalLM(config)
+            backend = TorchCPUBackend(model, self.backend._tokenizer,
+                                      BackendConfig(max_input_tokens=8), precision=precision)
+            result = backend.generate(InferenceRequest("one two", 2),
+                                      ExecutionOptions(precision=precision))
+            self.assertEqual(result.effective_settings["precision"], precision)
+            self.assertTrue(result.generated_token_ids)
+            with self.assertRaises(UnsupportedConfiguration):
+                backend.generate(InferenceRequest("one"), ExecutionOptions())
 
 
 if __name__ == "__main__":

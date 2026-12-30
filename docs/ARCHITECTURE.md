@@ -38,6 +38,12 @@ The real pinned checkpoint ran on the selected CPU and passed repeated-output va
 
 `experiments.py` implements offline preparation and a single static-configuration pass. It verifies the pinned dataset checksum and frozen A2 protocol, reconstructs manifests before runs, blocks accidental held-out execution, and journals outputs/failures while keeping references outside backend requests. Run snapshots include seeds, effective backend, dependency/hardware metadata, Git/source identity and manifest digest. Resource admission checks A1's 6 GiB available-memory threshold; the actual smoke attempt was deferred and is not a completed benchmark. See [runner guide](experiments.md). Profiling/peak-RSS instrumentation remains A5; approximation and scheduling remain deferred.
 
+## B1–B6 Phase 1 implementation
+
+`backend.py` now prepares one resident precision configuration before inference. FP16 casts the full model; INT8 dynamically quantizes decoder Linear modules with an x86/fbgemm engine; FP6 E3M2 and symmetric groupwise INT4 round decoder Linear weights and dequantize them to FP32. The latter two are numerical reference implementations: they have no packed-weight memory reduction or native arithmetic speedup. The attention-window path masks every decoder layer and evicts older KV entries; token reduction keeps the latest prompt tokens before prefill and reindexes positions contiguously. These controls are static per run.
+
+The early-exit path evaluates the shared head after adjacent decoder depths; a failed confidence test rebuilds full-depth cache for the actual emitted prefix. Calibration uses only the calibration split and rejects candidates with failures. The selected depth and threshold, if any, are tied to protocol and manifest hashes before evaluation. `profiling.py` records matched per-request timings, quality, effective settings, process peak RSS, and explicit energy unavailability. A completed suite is required before `reporting.py` can generate a Phase 1 report and figures. Actual selected-hardware approximation profiles and report remain pending; local synthetic tests do not establish quality or speed.
+
 ## Open decisions
 
 - Retry the dataset smoke with adequate available RAM; full baseline validation remains A6.

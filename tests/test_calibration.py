@@ -1,0 +1,48 @@
+import json
+from pathlib import Path
+import unittest
+
+from adaptive_llm_scheduler.backend import GenerationResult
+from adaptive_llm_scheduler.calibration import calibrate_early_exit
+from adaptive_llm_scheduler.evaluation import prepare_example
+
+
+class CalibrationTests(unittest.TestCase):
+    def test_failed_candidate_is_not_selected(self):
+        examples = [prepare_example(f"Synthetic {i} answer") for i in range(20)]
+        protocol = json.loads(Path("configs/evaluation-protocol.json").read_text())
+        protocol["early_exit_calibration"]["candidate_depths"] = [10]
+        protocol["early_exit_calibration"]["confidence_thresholds"] = [0.8]
+        class Backend:
+            def generate(self, request, options=None):
+                if options is not None and request.prompt == examples[0].prompt:
+                    raise RuntimeError("candidate failed")
+                return GenerationResult(" wrong", 2, (1,), "length", request.seed,
+                                        {"early_exit_metrics": {"early_steps": 1, "fallbacks": 0}})
+
+        result = calibrate_early_exit(examples, Backend(), protocol)
+        self.assertIsNone(result["selected"])
+        self.assertEqual(result["candidates"][0]["failures"], 1)
+
+    def test_selects_first_qualifying_pair_without_evaluation_labels(self):
+        examples = [prepare_example(f"Synthetic {i} answer") for i in range(4)]
+        protocol = json.loads(Path("configs/evaluation-protocol.json").read_text())
+        protocol["early_exit_calibration"]["candidate_depths"] = [10, 15]
+        protocol["early_exit_calibration"]["confidence_thresholds"] = [0.8, 0.9]
+        class Backend:
+            def generate(self, request, options=None):
+                early = options is not None and options.exit_depth is not None
+                metrics = {"early_steps": int(early and options.exit_depth == 15),
+                           "fallbacks": int(early and options.exit_depth == 10)}
+                return GenerationResult(" answer", 2, (1,), "length", request.seed,
+                                        {"early_exit_metrics": metrics})
+
+        result = calibrate_early_exit(examples, Backend(), protocol)
+        self.assertEqual(result["selected"], {"exit_depth": 15, "exit_threshold": 0.8})
+        self.assertEqual(len(result["candidates"]), 4)
+        self.assertEqual(result["baseline_accuracy"], 1.0)
+        self.assertFalse(result["candidates"][0]["eligible"])
+
+
+if __name__ == "__main__":
+    unittest.main()

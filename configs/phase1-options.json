@@ -1,0 +1,11 @@
+[
+  {"name": "fp32", "precision": "float32"},
+  {"name": "fp16", "precision": "float16"},
+  {"name": "fp6-reference", "precision": "fp6"},
+  {"name": "int8", "precision": "int8"},
+  {"name": "int4-reference", "precision": "int4"},
+  {"name": "window-128", "attention_window": 128},
+  {"name": "window-256", "attention_window": 256},
+  {"name": "tokens-50pct", "token_keep_ratio": 0.5},
+  {"name": "tokens-75pct", "token_keep_ratio": 0.75}
+]

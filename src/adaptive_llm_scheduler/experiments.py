@@ -213,7 +213,7 @@ def execute(config, protocol, options, manifest, examples, backend_factory):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["prepare", "run"])
+    parser.add_argument("action", choices=["prepare", "run", "calibrate"])
     parser.add_argument("--config", required=True)
     parser.add_argument("--allow-evaluation", action="store_true")
     args = parser.parse_args()
@@ -244,7 +244,23 @@ def main():
         required = admission["minimum_available_system_memory_bytes"]
         if available < required:
             raise RunDeferred(f"Available memory {available} bytes below required {required} bytes")
-        return TorchCPUBackend.load(backend_config, local_files_only=True)
+        return TorchCPUBackend.load(backend_config, local_files_only=True,
+                                    precision=options.precision)
+    if args.action == "calibrate":
+        if config["subset"] != "calibration" or options != ExecutionOptions():
+            raise ValueError("Calibration requires the full calibration split and FP32 baseline")
+        from .calibration import calibrate_early_exit
+        backend = load_admitted()
+        result = calibrate_early_exit(examples, backend, protocol)
+        result["protocol_sha256"] = digest(protocol)
+        result["manifest_sha256"] = digest(manifest)
+        result["calibration_ids"] = [example.sample_id for example in examples]
+        output = Path(config["output_dir"])
+        output.mkdir(parents=True, exist_ok=False)
+        write_json(output / "early-exit-calibration.json", result)
+        print(json.dumps({"selected": result["selected"],
+                          "baseline_accuracy": result["baseline_accuracy"]}))
+        return
     run = execute(config, protocol, options, manifest, examples, load_admitted)
     print(json.dumps({k: run[k] for k in ["run_id", "status", "attempted", "failures", "correct", "accuracy"]}))
 

@@ -6,7 +6,7 @@ The scheduler aims to preserve output quality while improving on-time completion
 
 ## Status
 
-The CPU FP32 baseline, quality scorer and offline experiment runner are implemented and tested. Deterministic dataset manifests have been prepared. Approximation adapters, resource profiling and scheduling remain pending. The dataset smoke was deferred by the memory gate; no dataset benchmark results are claimed.
+The CPU FP32 baseline, quality scorer and offline experiment runner are implemented and tested. Deterministic dataset manifests have been prepared. Phase 1 approximation controls, matched profiling, and report generation are implemented with synthetic tests; selected-hardware option runs and the final report remain pending. The dataset smoke was deferred by the memory gate; no dataset benchmark results are claimed.
 
 ## Development
 
@@ -21,9 +21,9 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-The base package has no runtime dependencies. For real inference, use the [backend setup and smoke command](docs/backend.md) and [validated Windows CPU package pins](requirements/backend-cpu-windows.lock.txt). A3 validated the pinned SmolLM2-135M baseline locally, including repeated outputs. The [feasibility audit](docs/feasibility.md) retains approximation limitations; FP16/FP6/INT8/INT4 and custom controls are not implemented by A3.
+The base package has no runtime dependencies. For real inference, use the [backend setup and smoke command](docs/backend.md) and [validated Windows CPU package pins](requirements/backend-cpu-windows.lock.txt). A3 validated the pinned SmolLM2-135M baseline locally, including repeated outputs. The [feasibility audit](docs/feasibility.md) retains approximation limitations; FP6 and INT4 currently have reference emulations rather than native kernels.
 
-The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English LAMBADA, disjoint calibration/evaluation subsets and a tested exact-match scorer. Use the [A4 runner guide](docs/experiments.md) for preparation, offline execution, run artifacts and the resource-related smoke deferral. Early-exit calibration remains pending.
+The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English LAMBADA, disjoint calibration/evaluation subsets and a tested exact-match scorer. Use the [A4 runner guide](docs/experiments.md) for preparation and the [Phase 1 approximation run guide](docs/phase1-b.md) for calibration, matched profiles, and report generation. Real early-exit calibration remains pending.
 
 ## Repository map
 
