@@ -4,6 +4,8 @@
 
 Read `project_description_en.md`, `README.md`, and `docs/PLAN.md` before changing implementation. This is a research prototype for deadline-aware adaptive LLM inference. Preserve the evaluation requirements in the project description.
 
+Only Phase 1 is currently authorized for implementation. Read `docs/REQUIREMENTS.md` and `docs/BOARD.md` for coverage, task order, and ownership. Samyar02 owns A1–A6; B1–B6 are reserved for the teammate. Do not claim or implement reserved tasks without an explicit ownership change. Do not start Phase 2 scheduler or workload-evaluation work. During Phase 1, the research-integrity rules below apply to available static options; adaptive/load comparisons remain deferred.
+
 ## Working practices
 
 - Inspect the current code and Git status before editing; preserve unrelated user changes.

@@ -1,4 +1,36 @@
-# Implementation plan
+# Phase 1 implementation plan
+
+Only Phase 1 is active: select the model and dataset, define the quality metric, implement available approximation options, and measure latency and quality for each option.
+
+Track execution on the [GitHub board](https://github.com/users/samyar02/projects/3). See [requirements coverage](REQUIREMENTS.md) and [ownership/workflow](BOARD.md). Full issue specifications and the issue index are in `phase1-issues.json` and `ISSUES.md`.
+
+## First half — samyar02 — 30 estimated points
+
+- [ ] A1: Select model, hardware, and backend; investigate every required control (5).
+- [ ] A2: Select dataset, quality metric, splits, and quality criterion (5).
+- [ ] A3: Implement backend contract and default inference (8).
+- [ ] A4: Implement reproducible offline experiment runner (5).
+- [ ] A5: Implement profiling records and measurement instrumentation (5).
+- [ ] A6: Validate baseline and publish teammate handoff (2).
+
+## Second half — reserved for teammate — 30 estimated points
+
+- [ ] B1: Implement and validate available precision modes (8).
+- [ ] B2: Implement attention-window approximation (5).
+- [ ] B3: Implement token reduction (5).
+- [ ] B4: Implement quality-controlled early exit (5).
+- [ ] B5: Measure every available option using matched runs (5).
+- [ ] B6: Produce Phase 1 report and reproducibility bundle (2).
+
+These are relative estimates, not hours. Re-estimate after feasibility work, preserving balanced effort. Reserved work stays reserved after it becomes unblocked. Shared interfaces may be discussed earlier; B implementation begins after A6.
+
+## Completion gate
+
+Every named precision and approximation family must have an explicit support decision. Every available option must be executable with measured latency and quality. Unsupported options retain evidence, reasons, and an explicit follow-up disposition; technical limitations do not constitute an approved scope waiver. Include default and fixed-option baselines, raw timing samples, latency distributions/percentiles, repeat counts, variability, quality scores, environment/configuration references, and a reproducible Phase 1 report. Measure memory/energy where available; explain unavailable measurements.
+
+## Full-project roadmap (reference only)
+
+The original roadmap below remains as context. Sections 1–2 form Phase 1. Sections 3–4 are deferred Phase 2 work; they are not active implementation tasks.
 
 ## 1. Establish an executable baseline
 

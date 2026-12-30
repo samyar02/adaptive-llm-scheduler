@@ -33,4 +33,8 @@ The scaffold has no runtime dependencies. Add model and experiment dependencies 
 - `tests/`: automated tests as behavior is implemented.
 - `results/`: local experiment output; ignored except for its README.
 
-Start with the model/backend feasibility work in the plan before implementing adaptive policies.
+## Current scope and team board
+
+Only **Phase 1** is active: model/dataset selection, quality definition, available approximation implementations, and per-option latency/quality measurements.
+
+Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), and [ownership/workflow guide](docs/BOARD.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is reserved for the teammate. Start with A1. Adaptive scheduling and workload-level evaluation belong to Phase 2.

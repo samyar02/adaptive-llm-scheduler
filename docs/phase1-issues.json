@@ -1,0 +1,226 @@
+[
+  {
+    "code": "A1",
+    "title": "Select model, hardware and backend; audit every approximation",
+    "points": 5,
+    "owner": "samyar02",
+    "dependencies": [],
+    "deliverable": "docs/feasibility.md and a complete capability matrix",
+    "acceptance": [
+      "Compare candidate model/backend combinations against available hardware and select a reproducible model revision, backend version, device and memory budget.",
+      "Investigate FP16, FP6, INT8, INT4, attention-window restriction, token reduction, and quality-controlled early exit individually; cite documentation or executable feasibility evidence.",
+      "Record native, emulated or unsupported status, per-layer/stage granularity, switching constraints, resource availability signals and remaining-cost profiling hooks for each option.",
+      "Explain unsupported options and proposed next actions; do not silently substitute FP8 for FP6 or treat a limitation as an approved requirement waiver."
+    ],
+    "number": 1,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/1"
+  },
+  {
+    "code": "A2",
+    "title": "Define dataset, quality metric and early-exit criterion",
+    "points": 5,
+    "owner": "samyar02",
+    "dependencies": [
+      "A1"
+    ],
+    "deliverable": "docs/evaluation-protocol.md and dataset/metric configuration",
+    "acceptance": [
+      "Select dataset and task; record revision, preprocessing, prompt template, sampling procedure and disjoint calibration/evaluation splits.",
+      "Define quality score, direction, aggregation, reference outputs and a deterministic scorer with hand-checked examples.",
+      "Define acceptable quality degradation relative to default execution and a measurable validation-time criterion for early exit, without inspecting final evaluation labels at inference.",
+      "Pin generation settings, seeds and sample counts so every approximation can be compared on matched inputs."
+    ],
+    "number": 2,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/2"
+  },
+  {
+    "code": "A3",
+    "title": "Implement backend interface and default inference",
+    "points": 8,
+    "owner": "samyar02",
+    "dependencies": [
+      "A1",
+      "A2"
+    ],
+    "deliverable": "Backend package, executable default inference and focused tests",
+    "acceptance": [
+      "Load the pinned model and run default inference to usable outputs on target hardware; document setup and command.",
+      "Expose supported controls and layer/stage boundaries through a backend interface, keeping scheduling and scoring separate.",
+      "Reject unsupported configuration explicitly; distinguish native and emulated modes and expose option metadata.",
+      "Test capability validation, default-output shape and reproducibility on a small fixture; keep hardware integration checks optional and documented."
+    ],
+    "number": 3,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/3"
+  },
+  {
+    "code": "A4",
+    "title": "Build reproducible offline experiment runner",
+    "points": 5,
+    "owner": "samyar02",
+    "dependencies": [
+      "A2",
+      "A3"
+    ],
+    "deliverable": "Configuration loader, CLI/offline runner and reproducibility manifest",
+    "acceptance": [
+      "Consume experiment configuration, validate fields and run the same selected examples/seeds under a named static configuration.",
+      "Record input identifiers, model/dataset revisions, generation parameters, software/hardware versions and run identifiers.",
+      "Persist outputs, failure statuses and scorer inputs without committing private prompts or downloaded datasets; document a smoke-run command.",
+      "Test configuration errors, deterministic input selection and failure recording. No request-arrival generator or adaptive scheduler is included."
+    ],
+    "number": 4,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/4"
+  },
+  {
+    "code": "A5",
+    "title": "Implement per-option latency, quality and resource profiling",
+    "points": 5,
+    "owner": "samyar02",
+    "dependencies": [
+      "A3",
+      "A4"
+    ],
+    "deliverable": "Profiling schema, instrumentation and aggregation utilities",
+    "acceptance": [
+      "Record per-request quality, start/completion timings, failure status, effective controls, token counts, seed and run identifiers; preserve raw timing samples.",
+      "Use monotonic timing, accelerator synchronization, explicit units and documented warmup/loading boundaries; distinguish total service time, prefill/decode and available stage timing.",
+      "Aggregate mean and p50/p90/p95/p99 plus distributions, sample counts, repeats and variability; failures must remain visible.",
+      "Measure peak memory and energy where instrumentation exists; record measurement boundary/method or unavailable with reason. Keep the schema extensible to later deadlines/arrival times without implementing Phase 2."
+    ],
+    "number": 5,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/5"
+  },
+  {
+    "code": "A6",
+    "title": "Validate default baseline and publish first-half handoff",
+    "points": 2,
+    "owner": "samyar02",
+    "dependencies": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5"
+    ],
+    "deliverable": "Reproducible baseline evidence and docs/handoff-phase1.md",
+    "acceptance": [
+      "Run the default baseline on real target hardware and report measured quality, latency distribution/percentiles and environment; label any simulated records separately.",
+      "Publish backend API, schema, pinned setup, commands, dataset/metric definitions, support matrix, tests and open risks for the teammate.",
+      "Check requirements coverage for the first half and obtain teammate review before declaring the handoff accepted.",
+      "Keep B1-B6 reserved for the teammate; do not implement approximation tickets as part of this handoff."
+    ],
+    "number": 6,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/6"
+  },
+  {
+    "code": "B1",
+    "title": "Implement available FP16, FP6, INT8 and INT4 modes",
+    "points": 8,
+    "owner": "teammate",
+    "dependencies": [
+      "A6"
+    ],
+    "deliverable": "Precision adapters, static configurations and validation evidence",
+    "acceptance": [
+      "Implement each available named precision on the selected backend and expose fixed-precision configurations using the shared interface.",
+      "For every one of FP16, FP6, INT8 and INT4 record effective weight/activation formats, calibration needs, layer/stage granularity and native/emulated/unsupported evidence.",
+      "Validate usable outputs and option selection, avoid silent fallback and document incompatibilities and memory/device constraints.",
+      "For unavailable formats retain the requirement, concrete blocker and proposed resolution/course-review disposition; do not invent timings or imply emulation is acceleration."
+    ],
+    "number": 7,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/7"
+  },
+  {
+    "code": "B2",
+    "title": "Implement configurable attention-window approximation",
+    "points": 5,
+    "owner": "teammate",
+    "dependencies": [
+      "A6"
+    ],
+    "deliverable": "Attention-window adapter, fixed configurations and tests",
+    "acceptance": [
+      "Implement available attention-window restriction with explicit window units, affected layers/stages and effective settings in profiling records.",
+      "Check cache behavior, masking, positional correctness, boundary windows and valid outputs; a full-window setting should recover the reference behavior within stated tolerance.",
+      "Provide fixed window configurations for matched profiling and record unsupported architectures with evidence and disposition.",
+      "Keep the control static/configurable; runtime budget-based selection belongs to Phase 2."
+    ],
+    "number": 8,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/8"
+  },
+  {
+    "code": "B3",
+    "title": "Implement token reduction and record processed token counts",
+    "points": 5,
+    "owner": "teammate",
+    "dependencies": [
+      "A6"
+    ],
+    "deliverable": "Token-reduction adapter, fixed configurations and tests",
+    "acceptance": [
+      "Implement an available method that drops tokens early or reduces processed tokens; document which tokens/stages are affected and the selection rule.",
+      "Preserve necessary task/special tokens, attention masks and positions; record original/processed token counts and reduction settings.",
+      "Test no-reduction equivalence, edge cases and usable outputs; expose fixed configurations for profiling.",
+      "Document backend constraints and unsupported status with evidence where applicable; do not describe reduced output length alone as dropping processed input tokens."
+    ],
+    "number": 9,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/9"
+  },
+  {
+    "code": "B4",
+    "title": "Implement early exit controlled by the quality criterion",
+    "points": 5,
+    "owner": "teammate",
+    "dependencies": [
+      "A6"
+    ],
+    "deliverable": "Early-exit adapter, criterion configuration and tests",
+    "acceptance": [
+      "Implement usable intermediate predictions and exit checks at supported model boundaries using the A2 criterion.",
+      "Record the criterion value, threshold, exit layer/stage and effective compute for each request; avoid inference-time ground-truth leakage.",
+      "Test full-depth behavior, an early-exit case, threshold boundaries and fallback when the criterion is unmet.",
+      "Validate the criterion on calibration data and document limitations; unsupported early-exit architectures require evidence and explicit disposition."
+    ],
+    "number": 10,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/10"
+  },
+  {
+    "code": "B5",
+    "title": "Profile all available options against matched static baselines",
+    "points": 5,
+    "owner": "teammate",
+    "dependencies": [
+      "B1",
+      "B2",
+      "B3",
+      "B4"
+    ],
+    "deliverable": "Curated per-option measurements and reproducible profiling configurations",
+    "acceptance": [
+      "Run default execution, each available fixed precision and fixed approximation level on the same inputs/seeds under the A2/A5 protocol.",
+      "Measure latency and quality for every available option, with raw sample references, repeated runs, sample counts, variability, latency distributions and percentiles.",
+      "Capture peak memory and energy where measurable, explicitly mark missing measurements with reasons, and preserve failures/OOMs/unsupported options in the summary.",
+      "Ensure recorded effective settings match requested settings; label emulated/simulated results clearly. Do not start adaptive-policy, budget or arrival-rate sweeps."
+    ],
+    "number": 11,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/11"
+  },
+  {
+    "code": "B6",
+    "title": "Publish Phase 1 report, figures and reproducibility bundle",
+    "points": 2,
+    "owner": "teammate",
+    "dependencies": [
+      "B5"
+    ],
+    "deliverable": "docs/phase1-report.md, curated tables/figures and reproduction instructions",
+    "acceptance": [
+      "Summarize model/dataset/metric decisions, complete support matrix, approximation implementations and measured quality/latency for every available option.",
+      "Include quality-versus-option/latency comparisons, latency distributions/percentiles and memory/energy-versus-level plots where measured; explain absent values and uncertainty.",
+      "Link every result/figure to configuration, commands, environment and measurement artifacts; check the full requirements matrix and unresolved scope deviations.",
+      "Obtain samyar02 review and document Phase 2 handoff: remaining-time/resource-aware policy, budget/load plots, deadline misses and on-time completions remain deferred."
+    ],
+    "number": 12,
+    "url": "https://github.com/samyar02/adaptive-llm-scheduler/issues/12"
+  }
+]

@@ -1,0 +1,21 @@
+# Phase 1 issue board
+
+Board: https://github.com/users/samyar02/projects/3
+
+Milestone: **Phase 1 — approximation implementation and profiling**. Twelve issues, 60 estimated points, split 30/30. See [issue index](ISSUES.md) and [requirements coverage](REQUIREMENTS.md).
+
+## Ownership
+
+`owner:samyar02` covers A1–A6, assigned to samyar02. `owner:teammate` reserves B1–B6 until the teammate username is known. Reserved issues remain unassigned and must not be automatically claimed by samyar02 or a coding agent. No collaborator invitation or permission change is needed for planning.
+
+The first half delivers the backend and measurement pipeline; the second half implements approximation controls and produces Phase 1 evidence. Review each other's pull requests. A6 must be accepted before B implementation; feasibility research and interface discussion can happen earlier.
+
+## Workflow
+
+Todo → In Progress → Done. `state:blocked` indicates unmet issue dependencies; remove it only when their acceptance criteria are met. Use `state:review` while a PR awaits the other teammate. Move to Done after review, relevant checks, and acceptance evidence. Limit active implementation to one issue per person.
+
+Filter by `owner:samyar02` or `owner:teammate`. Each issue has `phase:1`, its milestone, point estimate label, dependency references, deliverables, and acceptance checkboxes. Issue order is A1–A6 then B1–B6. No dates are invented.
+
+A6 packages environment setup, pinned model/dataset revisions, quality definition, backend API, profiling schema, baseline commands, support findings, and open risks. B6 packages implemented controls, matched option profiles, quality/latency analysis, and limitations.
+
+Phase 2 remains a documented backlog with no active scheduler or load-evaluation issues. Estimates are relative effort and should be revisited after feasibility findings while keeping the split balanced.
