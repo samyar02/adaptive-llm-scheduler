@@ -1,9 +1,7 @@
 """Quality-proxy controlled early exit with full-depth cache rebuilding."""
 
-import torch
-
-
 def _step(model, input_ids, attention_mask, cache, start, depth, check):
+    import torch
     from transformers.masking_utils import create_causal_mask
 
     cache_position = torch.arange(start, start + input_ids.shape[1], device=input_ids.device)
@@ -29,6 +27,7 @@ def _step(model, input_ids, attention_mask, cache, start, depth, check):
 
 
 def _passes(logits, previous_logits, threshold):
+    import torch
     if previous_logits is None:
         return False, None
     current = torch.softmax(logits.float(), dim=-1)
@@ -42,6 +41,7 @@ def _passes(logits, previous_logits, threshold):
 
 def generate_with_early_exit(model, input_ids, attention_mask, max_new_tokens,
                              depth, threshold):
+    import torch
     from transformers import DynamicCache
 
     total_layers = len(model.model.layers)
