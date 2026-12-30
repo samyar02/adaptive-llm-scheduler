@@ -6,11 +6,18 @@ import matplotlib
 
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
+from matplotlib import font_manager
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 import numpy as np
 
 
 OUTPUT = Path(__file__).parent
+FONTS = OUTPUT.parent / "fonts"
+for weight in ("Regular", "Bold"):
+    font_manager.fontManager.addfont(str(FONTS / f"Vazirmatn-{weight}.ttf"))
+plt.rcParams["font.family"] = font_manager.FontProperties(
+    fname=str(FONTS / "Vazirmatn-Regular.ttf")
+).get_name()
 
 
 def architecture():
