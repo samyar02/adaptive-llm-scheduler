@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "model": null,
+  "dataset": null,
+  "backend": null,
+  "latency_budgets_seconds": [0.1, 0.5, 1.0],
+  "arrival_rates_per_second": [1, 5, 10],
+  "policies": ["default", "fixed_precision", "fixed_approximation", "adaptive"],
+  "output_directory": "results/example"
+}
