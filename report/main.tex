@@ -1,11 +1,18 @@
-\documentclass[12pt]{article}
+\documentclass[11pt]{article}
 \usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.2cm,right=2.2cm]{geometry}
 \usepackage{setspace}
 \usepackage{amsmath}
 \usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{array}
 \usepackage{fontspec}
 \usepackage{polyglossia}
 \usepackage[hidelinks]{hyperref}
+% Compatibility with the locally installed bidi array patch.
+\providecommand\UseMathForPositioningText{}
+\makeatletter
+\providecommand\@kernel@tabular@init{}
+\makeatother
 
 \setdefaultlanguage{persian}
 \setotherlanguage{english}
@@ -13,26 +20,27 @@
 \setmainfont[
   Path=fonts/, Extension=.ttf,
   UprightFont=*-Regular, BoldFont=*-Bold, Scale=1.0
-]{Pofak}
+]{Vazirmatn}
 \newfontfamily\englishfont[
   Script=Latin,
   Path=fonts/, Extension=.ttf,
   UprightFont=*-Regular, BoldFont=*-Bold, Scale=0.96
 ]{Vazirmatn}
-\setstretch{1.20}
-\setlength{\parskip}{0.35em}
+\setstretch{1.18}
+\setlength{\parskip}{0.30em}
 \setlength{\parindent}{0pt}
 \setlength{\emergencystretch}{3em}
 \pagestyle{plain}
 \setlength{\abovedisplayskip}{8pt plus 1pt minus 1pt}
 \setlength{\belowdisplayskip}{8pt plus 1pt minus 1pt}
 \newcommand{\en}[1]{\textenglish{#1}}
+\newcommand{\needlines}[1]{\par\vskip 0pt plus #1\baselineskip\penalty -100\vskip 0pt plus -#1\baselineskip}
 \newcommand{\heading}[1]{%
   \par
   \vskip 0pt plus 7\baselineskip\penalty -100\vskip 0pt plus -7\baselineskip
-  \vspace{1.2em}%
+  \vspace{0.95em}%
   {\Large\bfseries #1}%
-  \par\vspace{0.6em}%
+  \par\vspace{0.45em}%
   \nobreak
 }
 
@@ -57,7 +65,21 @@
 \begin{english}\small\centering
 93efa2f097d58c2a74874c7e644dbc9b0cee75a2\par
 \end{english}
-محیط هدف، پردازندهٔ \en{Intel Core i7-13620H} روی \en{Windows x64} با \en{Python 3.11.9}، \en{PyTorch 2.9.1} و \en{Transformers 4.57.3} است. اجرای پایه از \en{FP32}، همهٔ ۳۰ لایه، توجه کامل و رمزگشایی حریصانه استفاده می‌کند. تنظیمات یکسانِ مدل و محیط برای مقایسهٔ گزینه‌ها ضروری است.
+محیط هدف، پردازندهٔ \en{Intel Core i7-13620H} روی \en{Windows x64} است. نسخهٔ نرم‌افزارها \mbox{\en{Python 3.11.9}}، \mbox{\en{PyTorch 2.9.1}} و \mbox{\en{Transformers 4.57.3}} است. اجرای پایه از \en{FP32}، همهٔ ۳۰ لایه، توجه کامل و رمزگشایی حریصانه استفاده می‌کند. تنظیمات یکسانِ مدل و محیط برای مقایسهٔ گزینه‌ها ضروری است.
+
+\begin{center}
+\small
+\textbf{جدول ۱ ـ تنظیمات ثابت ارزیابی}\\[0.4em]
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|p{3.2cm}|p{10.2cm}|}
+\hline
+\textbf{بخش} & \textbf{انتخاب ثبت‌شده} \\ \hline
+مدل و اجرا & \en{SmolLM2-135M}؛ پایهٔ \en{FP32} با ۳۰ لایه و توجه کامل \\ \hline
+سخت‌افزار هدف & \en{Windows x64} و \en{Intel Core i7-13620H} \\ \hline
+داده & ۲۵۶ نمونهٔ کالیبراسیون و ۲۵۶ نمونهٔ جداگانهٔ ارزیابی از \en{LAMBADA} \\ \hline
+معیار کیفیت & تطابق دقیق نخستین واژهٔ تولیدشده با واژهٔ پنهان‌شده \\ \hline
+\end{tabular}
+\end{center}
 
 دادهٔ ارزیابی از بخش انگلیسی \en{LAMBADA} با نسخهٔ ثابت انتخاب شده است. فایل منبع ۵۱۵۳ سطر دارد؛ پس از حذف دو تکرار، ۵۱۵۱ نمونهٔ یکتا برای انتخاب باقی مانده‌اند. با بذر ۴۲، ۲۵۶ نمونه برای کالیبراسیون و ۲۵۶ نمونهٔ جدا برای ارزیابی انتخاب می‌کنیم. پاسخ مرجع وارد درخواست مدل نمی‌شود. این زیرمجموعهٔ محلی، امتیاز رسمی کل \en{LAMBADA} نیست.
 
@@ -69,9 +91,34 @@
 
 \textbf{توجه و توکن.} پنجرهٔ توجه، دسترسی هر لایه به توکن‌های قدیمی‌تر را محدود می‌کند و \en{KV cache} را مطابق پنجره نگه می‌دارد. گزینه‌های ثابت ۱۲۸ و ۲۵۶ توکن آماده‌اند. کاهش توکن، تازه‌ترین بخش ورودی را پیش از اجرای مدل نگه می‌دارد؛ نسبت‌های ثابت ۵۰ و ۷۵ درصد تعریف شده‌اند. تعداد توکن اولیه و پردازش‌شده ثبت می‌شود.
 
+\begin{center}\begin{minipage}{0.82\linewidth}\centering
+\includegraphics[width=0.88\linewidth]{figures/attention-window.png}\\[0.3em]
+{\small شکل ۱ ـ نمای مفهومی توجه علّی کامل و پنجرهٔ محدود؛ خانهٔ تیره یعنی دسترسی مجاز. عدد ۳ فقط برای توضیح شکل است.}
+\end{minipage}\end{center}
+
 \textbf{خروج زودهنگام.} خروجی میانیِ دو عمق مجاور با سر خروجی مشترک بررسی می‌شود. اگر توکن برتر هر دو یکسان باشد و احتمال هر دو از آستانه بگذرد، اجرای همان گام زودتر تمام می‌شود. در غیر این صورت، حافظهٔ میانی برای پیشوند واقعی پاسخ در عمق کامل بازسازی می‌شود. این بازسازی و بررسیِ شرط، داخل زمان درخواست حساب می‌شوند.
 
 برای انتخاب خروج زودهنگام، چهار عمق ۱۰، ۱۵، ۲۰ و ۲۵ را با چهار آستانهٔ ۰٫۸۰، ۰٫۹۰، ۰٫۹۵ و ۰٫۹۹ فقط روی بخش کالیبراسیون می‌سنجیم. افت مجاز دقت نسبت به پایه حداکثر ۰٫۰۲ مطلق است؛ توافق واژهٔ اول با پایه باید دست‌کم ۰٫۹۵ باشد و حداقل یک خروج واقعی رخ دهد. اگر هیچ‌کدام از ۱۶ حالت قبول نشود، خروج زودهنگام را غیرفعال نگه می‌داریم. اعتبار فایل کالیبراسیون پیش از ورود به ارزیابی دوباره بررسی می‌شود.
+
+\begin{center}\begin{minipage}{0.82\linewidth}\centering
+\includegraphics[width=0.92\linewidth]{figures/early-exit.png}\\[0.3em]
+{\small شکل ۲ ـ منطق خروج زودهنگام. هزینهٔ بررسی شرط و بازسازی حافظه در زمان پاسخ حساب می‌شود.}
+\end{minipage}\end{center}
+
+\needlines{13}
+\begin{center}
+\small
+\textbf{جدول ۲ ـ گزینه‌های آماده و محدودیت تفسیر آن‌ها}\\[0.4em]
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|p{3.1cm}|p{4.1cm}|p{6.2cm}|}
+\hline
+\textbf{گزینه} & \textbf{تنظیم ثابت} & \textbf{نکتهٔ ارزیابی} \\ \hline
+دقت عددی & \en{FP16, FP6, INT8, INT4} & \en{FP6/INT4} مسیر مرجع‌اند؛ کاهش حافظه یا شتاب سخت‌افزاری آن‌ها اثبات نشده است. \\ \hline
+پنجرهٔ توجه & ۱۲۸ و ۲۵۶ توکن & پنجره و \en{KV cache} باید با هم محدود شوند. \\ \hline
+کاهش توکن & نگه‌داری ۵۰ و ۷۵ درصد ورودی & شمار توکن‌ها ثبت می‌شود. \\ \hline
+خروج زودهنگام & ۱۶ حالت عمق و آستانه & انتخاب فقط پس از کالیبراسیون و گذر از شرط کیفیت مجاز است. \\ \hline
+\end{tabular}
+\end{center}
 
 \heading{روش اندازه‌گیری و بازتولید}
 
@@ -79,7 +126,28 @@
 
 خروجی پروفایل شامل نمونه‌های خام زمان، میانگین، صدک‌های ۵۰، ۹۰، ۹۵ و ۹۹، خطاها و حافظهٔ \en{RSS} نمونه‌برداری‌شده است. قلهٔ کوتاه حافظه ممکن است بین دو نمونه‌برداری دیده نشود. چون ابزار معتبر اندازه‌گیری انرژیِ پردازنده در محیط هدف مشخص نشده، انرژی را «در دسترس نیست» گزارش می‌کنیم؛ از توان اسمی برای ساختن عدد انرژی استفاده نمی‌کنیم.
 
+\needlines{14}
+\begin{center}
+\small
+\textbf{جدول ۳ ـ خروجی‌های ارزیابی و معنای آن‌ها}\\[0.4em]
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|p{2.6cm}|p{5.5cm}|p{5.4cm}|}
+\hline
+\textbf{شاخص} & \textbf{روش ثبت} & \textbf{مرز تفسیر} \\ \hline
+کیفیت & تطابق واژهٔ اول روی ۲۵۶ نمونه & محدود به همین وظیفه و زیرمجموعه \\ \hline
+زمان پاسخ & سه تکرار؛ میانگین و صدک‌های ۵۰ تا ۹۹ & زمان بارگذاری جداگانه ثبت می‌شود \\ \hline
+حافظه & قلهٔ نمونه‌برداری‌شدهٔ \en{RSS} & قلهٔ کوتاه شاید دیده نشود \\ \hline
+انرژی & فقط با ابزار معتبر در محیط هدف & فعلاً «در دسترس نیست» \\ \hline
+مهلت زمانی & نسبت درخواست‌های دیررس در بارهای مختلف & در فاز دوم اندازه‌گیری می‌شود \\ \hline
+\end{tabular}
+\end{center}
+
 اجرای تکرارپذیر از ریشهٔ مخزن به‌ترتیب شامل آماده‌سازی داده، کالیبراسیون، پروفایل تنظیم‌های ثابت و ساخت گزارش است. دستورهای دقیق و مسیر خروجی هر گام در \en{docs/phase1-b.md} آمده‌اند. هر بار برای خروجی آزمایش، پوشهٔ تازه لازم است.
+
+\begin{center}\begin{minipage}{0.95\linewidth}\centering
+\includegraphics[width=0.98\linewidth]{figures/pipeline.png}\\[0.3em]
+{\small شکل ۳ ـ مسیر داده تا گزارش. این شکل مراحل اجرا را نشان می‌دهد و نمودار نتیجهٔ آزمایش نیست.}
+\end{minipage}\end{center}
 
 \heading{شواهد فعلی و مرز ادعا}
 
@@ -87,12 +155,32 @@
 
 اجرای کامل ۲۵۶ نمونه‌ای روی \en{Windows}، کالیبراسیون واقعی خروج زودهنگام، پروفایل همهٔ تنظیم‌ها و نمودارهای حاصل هنوز موجود نیستند. بنابراین در این نسخه جدول عددی کیفیت و تأخیر، نمودار مصرف منابع یا ادعای بهبود عملکرد درج نمی‌کنیم. سازندهٔ گزارش پس از دریافت خروجی‌های کامل، داده‌های ناهماهنگ یا ناقص را رد می‌کند و گزارش، شکل‌ها و بستهٔ بازتولیدپذیری را می‌سازد.
 
+\heading{طرح مقایسه برای ادامهٔ پروژه}
+
+برای قضاوت نهایی، تنظیم پیش‌فرض، دقت ثابت، تقریب ثابت و سیاست تطبیقی باید روی همان داده و سخت‌افزار مقایسه شوند. شکل زیر فقط رابطهٔ مورد انتظارِ زمان و کیفیت را توضیح می‌دهد؛ جای نقطه‌های واقعیِ گزینه‌ها را پس از آزمایش مشخص می‌کنیم.
+
+\begin{center}\begin{minipage}{0.62\linewidth}\centering
+\includegraphics[width=0.95\linewidth]{figures/tradeoff.png}\\[0.3em]
+{\small شکل ۴ ـ نمودار مفهومی هدف: پاسخ پیش از مهلت و بالاتر از حد کیفیت. هیچ نقطه یا عددی از آزمایش در این شکل نیست.}
+\end{minipage}\end{center}
+
+\begin{center}
+\small
+\textbf{جدول ۴ ـ مقایسه‌هایی که برای گزارش نهایی لازم‌اند}\\[0.4em]
+\renewcommand{\arraystretch}{1.30}
+\begin{tabular}{|p{3.2cm}|p{6.0cm}|p{4.3cm}|}
+\hline
+\textbf{روش} & \textbf{مبنای اجرا} & \textbf{وضعیت دادهٔ تجربی} \\ \hline
+تنظیم پیش‌فرض & \en{FP32}، توجه کامل، همهٔ لایه‌ها & پروفایل کامل هدف لازم است \\ \hline
+دقت و تقریب ثابت & یک تنظیم یکسان برای همهٔ درخواست‌ها & پروفایل کامل هدف لازم است \\ \hline
+سیاست تطبیقی & انتخاب گزینه با توجه به مهلت و بار & طراحی و ارزیابی فاز دوم \\ \hline
+\end{tabular}
+\end{center}
+
 \heading{جمع‌بندی و کار باقی‌مانده}
 
 زیرساخت فاز اول، گزینه‌های ثابت و مسیر تولید گزارش آماده و آزموده شده‌اند. برای بستن فاز اول باید همهٔ تنظیم‌ها روی همان \en{Windows CPU} انتخاب‌شده اجرا شوند و نتیجهٔ واقعی کیفیت، زمان و حافظه وارد گزارش شود. سپس فاز دوم می‌تواند با استفاده از این اندازه‌گیری‌ها، سیاست انتخاب تطبیقی و نمودارهای مهلت زمانی را پیاده و ارزیابی کند. تا آن زمان، این متن گزارش فنیِ وضعیت و روش است، نه گزارش نهاییِ نتایج کل پروژه.
 
-\heading{منابع داخل مخزن}
-
-تعریف مسئله در \en{project\_description\_en.md}، انتخاب محیط در \en{configs/backend-selection.json} و پروتکل کیفیت در \en{configs/evaluation-protocol.json} ثبت شده‌اند. راهنمای اجرا \en{docs/phase1-b.md} و شواهد آزمون کارکردی \en{docs/evidence/b-functional-validation.json} هستند. کد و تست‌ها در پوشه‌های \en{src/} و \en{tests/} قرار دارند.
+{\small\textbf{فایل‌های مرجع در مخزن:} تعریف مسئله \en{project\_description\_en.md}، تنظیمات در \en{configs/}، راهنمای اجرا \en{docs/phase1-b.md} و کد و آزمون‌ها در \en{src/} و \en{tests/}.}
 
 \end{document}
