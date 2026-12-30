@@ -21,7 +21,7 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-The scaffold has no runtime dependencies. Add model and experiment dependencies when the initial backend is selected; keep GPU dependencies optional.
+The scaffold has no runtime dependencies. A1 selected a CPU backend with [optional direct pins](requirements/backend-cpu.txt); these have not been installed or runtime-validated. See the [feasibility audit](docs/feasibility.md) for model revision, observed hardware, complete capability matrix and limitations. A3 implements and validates that backend.
 
 ## Repository map
 

@@ -18,10 +18,16 @@ Record arrival, service start, completion, deadline, output-quality score, selec
 
 Deadline misses must include failed and unfinished requests; define the observation window and treatment of outstanding requests. Record offered load separately from achieved throughput. Report energy only when measured with a documented method; mark unavailable values as unavailable.
 
+## A1 selection — 2026-12-30
+
+Select the pinned SmolLM2-135M model with CPU eager PyTorch 2.9.1 and Transformers 4.57.3 under Python 3.11.9. See [feasibility audit](feasibility.md) and [selection record](../configs/backend-selection.json) for revision, hardware, memory envelope, capability matrix and pending runtime checks. This is a source-backed selection, not an inference implementation.
+
+Keep the full-depth/full-attention loader-default FP32 baseline distinct from BF16 checkpoint storage. Prepare static precision variants outside request timing. Native FP6 is unavailable locally; INT4 arithmetic and trained early exit are unestablished. Custom/emulated paths must be labelled and do not waive requirements. Preserve decoder boundaries, cache and position metadata for later controls; Phase 2 policy stays deferred.
+
 ## Open decisions
 
-- Model, dataset, backend, and hardware.
-- Supported approximation controls and granularity.
+- Dataset/quality definition (A2) and runtime validation of the selected stack (A3).
+- Implementation and validation of approximation controls, including unsupported-path disposition (B1–B4).
 - Quality metric, threshold, and calibration procedure.
 - Queueing, concurrency, admission, and cancellation behavior.
 - Measurement schema and energy instrumentation.

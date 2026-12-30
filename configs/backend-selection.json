@@ -1,0 +1,45 @@
+{
+  "task": "A1",
+  "status": "source_audit_complete_runtime_validation_pending",
+  "checked_on": "2026-12-30",
+  "model": {
+    "id": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "tokenizer_revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "use_safetensors": true,
+    "trust_remote_code": false,
+    "checkpoint_dtype": "bfloat16",
+    "parameter_count": 134515008
+  },
+  "backend": {
+    "python": "3.11.9",
+    "torch": "2.9.1",
+    "transformers": "4.57.3",
+    "device": "cpu",
+    "attention_implementation": "eager",
+    "baseline_dtype": "float32",
+    "intra_op_threads": 4,
+    "inter_op_threads": 1,
+    "torch_compile": false
+  },
+  "initial_envelope": {
+    "batch_size": 1,
+    "max_input_tokens": 512,
+    "max_new_tokens": 64,
+    "use_cache": true,
+    "max_process_rss_bytes": 4294967296,
+    "minimum_available_system_memory_bytes": 6442450944,
+    "resident_configurations": 1
+  },
+  "capabilities": {
+    "fp16": "documented_dtype_runtime_unverified",
+    "fp6": "native_unavailable_reference_emulation_proposed",
+    "int8": "documented_dynamic_linear_runtime_unverified",
+    "int4": "native_unverified_reference_emulation_or_separate_backend_proposed",
+    "attention_window": "custom_mask_and_kv_restriction_required",
+    "token_reduction": "custom_input_selection_required",
+    "quality_controlled_early_exit": "untrained_custom_exit_requires_quality_validation"
+  },
+  "runtime_verified": false,
+  "notes": "Selection record, not an executable experiment configuration. A3 validates the stack; A2 defines data and quality; B1-B4 remain reserved."
+}

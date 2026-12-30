@@ -1,0 +1,149 @@
+{
+  "checked_on": "2026-12-30",
+  "method": "Official metadata and source inspection; no model inference or kernel benchmark performed.",
+  "sources": [
+    {
+      "id": "model_metadata",
+      "url": "https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-135M/revision/93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "resolved_url": "https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-135M/revision/93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "sha256": "40142d25588f9722df2776970bfeb3786064f69f575819fd568befab87d478b8",
+      "facts": {
+        "sha": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+        "gated": false,
+        "safetensors": {
+          "parameters": {
+            "BF16": 134515008
+          },
+          "total": 134515008,
+          "totalFileSize": 269060552
+        },
+        "cardData": {
+          "library_name": "transformers",
+          "license": "apache-2.0",
+          "language": [
+            "en"
+          ]
+        }
+      }
+    },
+    {
+      "id": "model_config",
+      "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-135M/resolve/93efa2f097d58c2a74874c7e644dbc9b0cee75a2/config.json",
+      "resolved_url": "https://huggingface.co/api/resolve-cache/models/HuggingFaceTB/SmolLM2-135M/93efa2f097d58c2a74874c7e644dbc9b0cee75a2/config.json?%2FHuggingFaceTB%2FSmolLM2-135M%2Fresolve%2F93efa2f097d58c2a74874c7e644dbc9b0cee75a2%2Fconfig.json=&etag=%22ccf3dac2f33905d152adbdf3886b5e38a4eb7579%22",
+      "sha256": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+      "facts": {
+        "architectures": [
+          "LlamaForCausalLM"
+        ],
+        "attention_bias": false,
+        "attention_dropout": 0.0,
+        "bos_token_id": 0,
+        "eos_token_id": 0,
+        "hidden_act": "silu",
+        "hidden_size": 576,
+        "initializer_range": 0.041666666666666664,
+        "intermediate_size": 1536,
+        "is_llama_config": true,
+        "max_position_embeddings": 8192,
+        "model_type": "llama",
+        "num_attention_heads": 9,
+        "num_hidden_layers": 30,
+        "num_key_value_heads": 3,
+        "pretraining_tp": 1,
+        "rms_norm_eps": 1e-05,
+        "rope_interleaved": false,
+        "rope_scaling": null,
+        "rope_theta": 100000,
+        "tie_word_embeddings": true,
+        "torch_dtype": "bfloat16",
+        "transformers_version": "4.40.1",
+        "use_cache": true,
+        "vocab_size": 49152
+      }
+    },
+    {
+      "id": "llama_source",
+      "url": "https://raw.githubusercontent.com/huggingface/transformers/v4.57.3/src/transformers/models/llama/modeling_llama.py",
+      "resolved_url": "https://raw.githubusercontent.com/huggingface/transformers/v4.57.3/src/transformers/models/llama/modeling_llama.py",
+      "sha256": "f4dcfcb9468579f94fce84ea5740d69a8c7934df936070aff863375447ddcabb"
+    },
+    {
+      "id": "masking_source",
+      "url": "https://raw.githubusercontent.com/huggingface/transformers/v4.57.3/src/transformers/masking_utils.py",
+      "resolved_url": "https://raw.githubusercontent.com/huggingface/transformers/v4.57.3/src/transformers/masking_utils.py",
+      "sha256": "7a963feed8173b8265298dd24350c166222ce6b4719442fce48ab414d0478a6a"
+    },
+    {
+      "id": "loading_source",
+      "url": "https://raw.githubusercontent.com/huggingface/transformers/v4.57.3/src/transformers/modeling_utils.py",
+      "resolved_url": "https://raw.githubusercontent.com/huggingface/transformers/v4.57.3/src/transformers/modeling_utils.py",
+      "sha256": "bf1c6b2a43cf7c36fb79f37c981424dd6ae78eb863fcaa5d2a37e76c9828611d"
+    },
+    {
+      "id": "quantization_api",
+      "url": "https://docs.pytorch.org/docs/2.9/generated/torch.ao.quantization.quantize_dynamic.html",
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "id": "floatx_readme",
+      "url": "https://raw.githubusercontent.com/pytorch/ao/v0.14.1/torchao/dtypes/floatx/README.md",
+      "resolved_url": "https://raw.githubusercontent.com/pytorch/ao/v0.14.1/torchao/dtypes/floatx/README.md",
+      "sha256": "7f30773383ca90d3a69f100924d071e3bf6d83f644dc6311ab15505b7d04dcd6"
+    },
+    {
+      "id": "early_exit_docs",
+      "url": "https://huggingface.co/docs/transformers/v4.57.3/generation_strategies",
+      "resolved_url": "https://huggingface.co/docs/transformers/v4.57.3/generation_strategies",
+      "sha256": "236f92d32194ebc660087d5f3b004d3098773b761591b06386dae0b2cdab245a"
+    },
+    {
+      "id": "openvino_docs",
+      "url": "https://docs.openvino.ai/2025/openvino-workflow/model-optimization-guide/weight-compression.html",
+      "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1077)>"
+    },
+    {
+      "id": "bitsandbytes_docs",
+      "url": "https://huggingface.co/docs/transformers/v4.57.3/quantization/bitsandbytes",
+      "resolved_url": "https://huggingface.co/docs/transformers/v4.57.3/quantization/bitsandbytes",
+      "sha256": "70481125d75e597bf3f93a9b116838dc57c042a5bef8cdf5330ee7c4a1dee143"
+    },
+    {
+      "id": "pytorch_release",
+      "url": "https://pypi.org/pypi/torch/2.9.1/json",
+      "resolved_url": "https://pypi.org/pypi/torch/2.9.1/json",
+      "sha256": "cf0d1bba3fbbc5fe5f5cc92ec8fc86ccabfe1974463643aa39b2c32c13e443e3",
+      "facts": {
+        "version": "2.9.1",
+        "requires_python": ">=3.10",
+        "selected_wheel": {
+          "filename": "torch-2.9.1-cp311-cp311-win_amd64.whl",
+          "sha256": "0d06b30a9207b7c3516a9e0102114024755a07045f0c1d2f2a56b1819ac06bcb"
+        }
+      }
+    },
+    {
+      "id": "transformers_release",
+      "url": "https://pypi.org/pypi/transformers/4.57.3/json",
+      "resolved_url": "https://pypi.org/pypi/transformers/4.57.3/json",
+      "sha256": "2657add116455d2b7caf7db4c648e2d08e8bc6c47ef194f7f6bc8132872a7110",
+      "facts": {
+        "version": "4.57.3",
+        "requires_python": ">=3.9.0",
+        "selected_wheel": {
+          "filename": "transformers-4.57.3-py3-none-any.whl",
+          "sha256": "c77d353a4851b1880191603d36acb313411d3577f6e2897814f333841f7003f4"
+        }
+      }
+    },
+    {
+      "id": "quantization_source",
+      "url": "https://github.com/pytorch/pytorch/blob/v2.9.1/torch/ao/quantization/quantize.py",
+      "sha256": "91d5e72dece08ad494ef3abdd359aed491f2503bee9e95f0ce56e201935630fe"
+    },
+    {
+      "id": "openvino_source",
+      "url": "https://github.com/openvinotoolkit/openvino/blob/2025.0.0/docs/articles_en/openvino-workflow/model-optimization-guide/weight-compression.rst",
+      "sha256": "52f4f4cc3860eb86d633ff2975357a807820aca0a3bf8dba739d8a40c876d6dc"
+    }
+  ]
+}

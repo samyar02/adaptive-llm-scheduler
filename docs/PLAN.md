@@ -6,7 +6,7 @@ Track execution on the [GitHub board](https://github.com/users/samyar02/projects
 
 ## First half — samyar02 — 30 estimated points
 
-- [ ] A1: Select model, hardware, and backend; investigate every required control (5).
+- [x] A1: Select model, hardware, and backend; investigate every required control (5). [Feasibility audit](feasibility.md) complete; teammate review pending. Runtime validation belongs to A3/B1–B4.
 - [ ] A2: Select dataset, quality metric, splits, and quality criterion (5).
 - [ ] A3: Implement backend contract and default inference (8).
 - [ ] A4: Implement reproducible offline experiment runner (5).

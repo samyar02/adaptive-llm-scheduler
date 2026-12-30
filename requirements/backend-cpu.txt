@@ -1,0 +1,4 @@
+# A1-selected direct pins; not installed or jointly runtime-validated yet.
+# Python 3.11.9, Windows x86-64. A3 records resolved transitive dependencies.
+torch==2.9.1
+transformers==4.57.3
