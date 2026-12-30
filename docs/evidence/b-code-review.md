@@ -15,6 +15,8 @@ Scope: B1–B6 changes against `origin/main`, including the real flow from confi
 - `38` automated tests passed; `1` real-model test was skipped because this Mac does not match the pinned Windows runtime.
 - A one-request profile with the pinned checkpoint completed through the shared A5 profiler on macOS. It is functional integration evidence only.
 - PDF source was compiled with XeLaTeX and all rendered pages were inspected.
+- The presentation PDF was regenerated with bundled Vazirmatn fonts, four explanatory figures and four tables; all four pages were visually checked. `pdffonts` confirms both Vazirmatn faces are embedded.
+- A fresh local recheck again passed 38 tests with one selected-Windows-runtime skip. This Mac's global `torchvision` and TensorFlow packages currently break Transformers imports, so that recheck used `USE_TF=0` and disabled Transformers' unused torchvision availability flag at test startup. The ordinary test command fails at import time in this local environment; the project does not use those vision or TensorFlow paths.
 
 ## Remaining evidence
 

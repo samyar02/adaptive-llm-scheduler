@@ -26,6 +26,7 @@ The base package has no runtime dependencies. For real inference, use the [backe
 The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English LAMBADA, disjoint calibration/evaluation subsets and a tested exact-match scorer. Use the [A4 runner guide](docs/experiments.md) for preparation and the [Phase 1 approximation run guide](docs/phase1-b.md) for calibration, matched profiles, and report generation. Real early-exit calibration remains pending.
 
 The [Persian technical report](report/main.pdf) records the current Phase 1 method and evidence. Its empirical results section remains open until selected-hardware profiles complete.
+Its [XeLaTeX source](report/main.tex), Vazirmatn font files, and explanatory figures are included under `report/`; run `xelatex main.tex` twice from that directory to rebuild the PDF.
 
 ## Repository map
 

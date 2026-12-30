@@ -20,10 +20,10 @@ def architecture():
     ax.set_ylim(0, 2.8)
     ax.axis("off")
     boxes = [
-        ("1  Pinned data", "disjoint calibration\nand evaluation"),
-        ("2  CPU backend", "one fixed option\nper run"),
-        ("3  A5 profiler", "raw timings, scores\nand sampled RSS"),
-        ("4  B6 output", "matched profiles,\nfigures and bundle"),
+        ("Pinned data", "calibration and\nevaluation"),
+        ("CPU backend", "one option\nper run"),
+        ("Profiling", "time, quality\nand RSS"),
+        ("Report", "figures and\nbundle"),
     ]
     for index, (title, subtitle) in enumerate(boxes):
         x = 0.25 + 3.0 * index
@@ -31,9 +31,9 @@ def architecture():
                                     boxstyle="round,pad=0.08,rounding_size=0.08",
                                     linewidth=1.4, edgecolor="black", facecolor="#f2f2f2"))
         ax.text(x + 1.275, 1.78, title, ha="center", va="center",
-                fontsize=10, fontweight="bold", color="black")
+                fontsize=11.5, fontweight="bold", color="black")
         ax.text(x + 1.275, 1.25, subtitle, ha="center", va="center",
-                fontsize=9, color="black", linespacing=1.35)
+                fontsize=10.5, color="black", linespacing=1.35)
         if index < len(boxes) - 1:
             ax.add_patch(FancyArrowPatch((x + 2.62, 1.5), (x + 2.94, 1.5),
                                          arrowstyle="-|>", mutation_scale=13,
@@ -76,14 +76,14 @@ def early_exit():
                                     boxstyle="round,pad=0.05,rounding_size=0.06",
                                     linewidth=1.25, edgecolor="black", facecolor="#f2f2f2"))
         ax.text(x + width / 2, y + .58, label, ha="center", va="center",
-                fontsize=10, fontweight="bold")
+                fontsize=11.5, fontweight="bold")
         ax.text(x + width / 2, y + .25, subtitle, ha="center", va="center",
-                fontsize=8.7)
+                fontsize=10)
 
-    box(.2, 1.1, 2.2, "Adjacent depths", "layers d and d + 1")
-    box(3.2, 1.1, 2.45, "Quality gate", "same top token + threshold")
-    box(6.9, 1.95, 3.5, "Exit early", "emit token; count gate overhead")
-    box(6.9, .25, 3.5, "Continue to full depth", "rebuild cache for true prefix")
+    box(.2, 1.1, 2.2, "Two depths", "layers d and d + 1")
+    box(3.2, 1.1, 2.45, "Quality check", "same token + confidence")
+    box(6.9, 1.95, 3.5, "Exit early", "return selected token")
+    box(6.9, .25, 3.5, "Run full model", "rebuild cache for prefix")
     ax.add_patch(FancyArrowPatch((2.45, 1.55), (3.12, 1.55),
                                  arrowstyle="-|>", mutation_scale=13, linewidth=1.3))
     ax.add_patch(FancyArrowPatch((5.7, 1.55), (6.82, 2.35),
