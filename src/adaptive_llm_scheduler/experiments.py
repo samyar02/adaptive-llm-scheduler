@@ -1,8 +1,9 @@
-"""Offline, static-configuration experiments; no scheduling or timing profiler."""
+"""Offline static-configuration experiments and CPU profiling; no scheduling."""
 
 import argparse
 from collections import Counter
 import ctypes
+from contextlib import nullcontext
 from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
@@ -13,9 +14,11 @@ from pathlib import Path
 import platform
 import subprocess
 import uuid
+import time
 
 from .backend import BackendConfig, ExecutionOptions, InferenceRequest, TorchCPUBackend
 from .evaluation import exact_match, prepare_example, select_subsets
+from .profiling import RequestMeasurement, ResourceLimitExceeded, aggregate, process_memory, schedule
 
 
 PROTOCOL_SHA256 = "4bbb52c9dae5983bba86336c06e575a2f84059001a4bb7564c3b488cd539ab09"
@@ -153,7 +156,8 @@ def environment():
                               for p in Path(__file__).parent.glob("*.py")}}
 
 
-def execute(config, protocol, options, manifest, examples, backend_factory):
+def execute(config, protocol, options, manifest, examples, backend_factory, *,
+            profile=False, stage_timings=False, warmups=()):
     """Journal every attempted request. References never enter backend requests."""
     if not examples:
         raise ValueError("At least one request is required")
@@ -170,21 +174,46 @@ def execute(config, protocol, options, manifest, examples, backend_factory):
     write_json(output / "manifest.json", manifest)
     write_json(output / "backend-selection.json", json.loads(
         Path(config["backend_selection"]).read_text(encoding="utf-8")))
+    records = []
+    budget = json.loads(Path(config["backend_selection"]).read_text())["initial_envelope"]["max_process_rss_bytes"]
+    run.update(profiling=profile, stage_timings=stage_timings, profiling_schema="phase1-profile-v1")
+    if profile:
+        run["measurement_scope"] = "CPU service wall time with sampled RSS; stage hooks diagnostic only"
+        run["planned_warmup_requests"] = len(warmups)
+        run["expected_measurement_requests"] = len(examples) * protocol["measurement"]["timing_repetitions"]
     try:
+        loading_start = time.perf_counter_ns()
         backend = backend_factory()
         run["backend"] = backend.describe()
+        if profile:
+            run["model_initialization_seconds"] = (time.perf_counter_ns()-loading_start)/1e9
+            if run["backend"].get("device") != "cpu":
+                raise ValueError("CPU-only profiler; accelerator backend requires synchronized timing")
+            current = process_memory()["rss_bytes"]
+            if current is not None and current > budget:
+                raise ResourceLimitExceeded("RSS budget exceeded after loading")
         run["status"] = "running"
         write_json(output / "run.json", run)
         with (output / "requests.jsonl").open("x", encoding="utf-8") as journal:
-            for index, example in enumerate(examples):
+            plan = (schedule(examples, warmups, protocol["measurement"]["timing_repetitions"],
+                             protocol["measurement"]["repeat_order_seed"]) if profile else
+                    (("measurement", 0, e) for e in examples))
+            for index, (phase, repeat, example) in enumerate(plan):
                 record = {"run_id": run_id, "index": index, "sample_id": example.sample_id,
                           "reference": example.reference, "prompt": example.prompt,
                           "seed": protocol["generation"]["seed"], "completion": None,
+                          "effective_settings": None, "input_token_count": None,
+                          "generated_token_ids": None, "finish_reason": None,
                           "score": 0, "status": "failed", "requested_options": asdict(options)}
+                record.update(phase=phase, repeat=repeat)
+                record["original_input_token_count"] = manifest.get("input_token_counts", {}).get(example.sample_id)
+                meter = (RequestMeasurement(stages=backend.named_stages() if stage_timings else None)
+                         if profile else None)
                 try:
-                    result = backend.generate(InferenceRequest(
-                        example.prompt, max_new_tokens=protocol["generation"]["max_new_tokens"],
-                        seed=protocol["generation"]["seed"]), options)
+                    with meter if meter is not None else nullcontext():
+                        result = backend.generate(InferenceRequest(
+                            example.prompt, max_new_tokens=protocol["generation"]["max_new_tokens"],
+                            seed=protocol["generation"]["seed"]), options)
                     record.update(status="success", completion=result.completion,
                                   input_token_count=result.input_token_count,
                                   generated_token_ids=result.generated_token_ids,
@@ -193,12 +222,25 @@ def execute(config, protocol, options, manifest, examples, backend_factory):
                                   score=exact_match(result.completion, example.reference))
                 except Exception as error:
                     record.update(error_type=type(error).__name__, error_message=str(error))
+                if meter is not None:
+                    record["measurement"] = meter.metrics
+                    peak = meter.metrics.get("sampled_request_peak_rss_bytes")
+                    record["rss_budget_exceeded"] = peak is not None and peak > budget
+                    if record["rss_budget_exceeded"]:
+                        record.update(status="failed", score=0, error_type="ResourceLimitExceeded")
                 journal.write(json.dumps(record, ensure_ascii=True) + "\n")
                 journal.flush()
                 run["attempted"] += 1
-                run["correct"] += record["score"]
+                if phase == "measurement" and repeat == 0:
+                    run["correct"] += record["score"]
                 run["failures"] += record["status"] == "failed"
                 write_json(output / "run.json", run)
+                if profile:
+                    records.append(record)
+                    if record["rss_budget_exceeded"]:
+                        raise ResourceLimitExceeded("Sampled RSS budget exceeded; remaining requests stopped")
+                    if phase == "warmup" and record["status"] == "failed":
+                        raise RuntimeError("Warmup failed; no measured requests admitted")
         run["accuracy"] = run["correct"] / len(examples)
         run["status"] = "completed_with_failures" if run["failures"] else "completed"
     except BaseException as error:
@@ -207,18 +249,27 @@ def execute(config, protocol, options, manifest, examples, backend_factory):
         run.update(status=status, error_type=type(error).__name__, error_message=str(error))
         raise
     finally:
+        if profile:
+            summary = aggregate(records)
+            summary["run_status"] = run["status"]
+            summary["quality"]["complete"] = summary["quality"]["unique_requests"] == len(examples)
+            summary["timing_complete"] = summary["measured_requests"] == run["expected_measurement_requests"]
+            write_json(output / "profile-summary.json", summary)
         write_json(output / "run.json", run)
     return run
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["prepare", "run"])
+    parser.add_argument("action", choices=["prepare", "run", "profile"])
     parser.add_argument("--config", required=True)
     parser.add_argument("--allow-evaluation", action="store_true")
+    parser.add_argument("--stages", action="store_true", help="Diagnostic hooks; not comparable with service-only runs")
     args = parser.parse_args()
     config, protocol, backend_config, options = load_config(args.config)
-    if args.action == "run" and config["subset"] == "evaluation" and not args.allow_evaluation:
+    if args.stages and args.action != "profile":
+        parser.error("--stages requires profile")
+    if args.action != "prepare" and config["subset"] == "evaluation" and not args.allow_evaluation:
         parser.error("Held-out evaluation requires explicit --allow-evaluation after freezing settings")
     from transformers import AutoTokenizer
     tokenizer = AutoTokenizer.from_pretrained(
@@ -245,7 +296,9 @@ def main():
         if available < required:
             raise RunDeferred(f"Available memory {available} bytes below required {required} bytes")
         return TorchCPUBackend.load(backend_config, local_files_only=True)
-    run = execute(config, protocol, options, manifest, examples, load_admitted)
+    run = execute(config, protocol, options, manifest, examples, load_admitted,
+                  profile=args.action == "profile", stage_timings=args.stages,
+                  warmups=groups["calibration"][:protocol["measurement"]["warmup_requests_from_calibration"]])
     print(json.dumps({k: run[k] for k in ["run_id", "status", "attempted", "failures", "correct", "accuracy"]}))
 
 

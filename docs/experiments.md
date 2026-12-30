@@ -1,6 +1,6 @@
 # A4 offline experiment runner
 
-The runner prepares reproducible manifests and executes one named static configuration. It records quality inputs/outputs, failures and provenance. Timing repetitions, latency aggregation, RSS/energy instrumentation and approximation adapters remain A5/B tasks. No scheduler, arrival generator or budget sweep is implemented.
+The runner prepares reproducible manifests and executes one named static configuration. It records quality inputs/outputs, failures and provenance. A5 adds the optional [CPU profiling mode](profiling.md) with repeated timings, summaries and memory instrumentation; the ordinary `run` mode remains untimed. Energy is explicitly unavailable without a calibrated reader. Approximation adapters remain B tasks. No scheduler, arrival generator or budget sweep is implemented.
 
 ## Preparation and smoke command
 
@@ -41,7 +41,7 @@ Each run creates a new output directory and refuses to overwrite one that exists
 
 Ordinary per-request exceptions become failed records with score zero and stay in the denominator; execution continues. Completed runs distinguish `completed` from `completed_with_failures`. Initialization failures mark the run failed; interrupts preserve the journal and mark it interrupted. Requested IDs and attempted counters identify remaining requests; interrupted runs are not assigned a completed accuracy or silently resumed. An OS kill/power loss can leave `running` metadata, so inspect journal/counters before analysis. Files are flushed per request and metadata is replaced atomically; this is not a transactional database.
 
-Before loading the model, the CLI enforces A1's 6 GiB available-system-memory admission threshold. Below it, the run is deferred with an explicit error and `run.json` status `deferred`, with zero attempted requests. Choose a new output directory when retrying after freeing memory. This is not an OS reservation or a 4 GiB process-RSS limit. A5 must measure/enforce the selected process budget and provide profiling. A4 deliberately reports no latency/energy measurements or repeated-timing results.
+Before loading the model, the CLI enforces A1's 6 GiB available-system-memory admission threshold. Below it, the run is deferred with an explicit error and `run.json` status `deferred`, with zero attempted requests. Choose a new output directory when retrying after freeing memory. This is not an OS reservation or a 4 GiB process-RSS limit. A5 now adds cooperative RSS-budget checks and profiling via the separate `profile` action. The original A4 `run` action remains untimed; see profiling.md for exact measurement semantics.
 
 Raw artifacts contain dataset text and outputs and must stay under ignored `data/` and `results/`; do not commit them. Only aggregate validation evidence belongs in docs. No credentials or environment-variable dump is recorded.
 

@@ -40,6 +40,8 @@ The real pinned checkpoint ran on the selected CPU and passed repeated-output va
 
 ## Open decisions
 
+A5 now provides [CPU profiling](profiling.md): monotonic service timings, optional diagnostic model/layer hooks, sampled current and lifetime-peak RSS, matched warmups/repetitions, quality and percentile aggregates. CPU-only profiling rejects other devices rather than timing unsynchronized accelerators. Energy is explicitly unavailable without validated instrumentation. The RSS budget is cooperatively checked after requests, not an OS cap. The real model profile remains deferred by the unchanged admission gate; implementation tests are not LLM benchmark results.
+
 - Retry the dataset smoke with adequate available RAM; full baseline validation remains A6.
 - Implementation and validation of approximation controls, including unsupported-path disposition (B1–B4).
 - Empirical quality measurements and early-exit calibration for the A2 protocol (B4/B5).
