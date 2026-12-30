@@ -2,12 +2,14 @@
 
 import argparse
 from dataclasses import asdict
+import hashlib
 import json
 from pathlib import Path
 import subprocess
 import sys
 
-from .backend import ExecutionOptions
+from .backend import ExecutionOptions, MODEL_ID, MODEL_REVISION
+from .calibration import validate_calibration_record
 from .experiments import digest, load_config, write_json
 
 
@@ -24,6 +26,22 @@ def run_suite(config_path, *, allow_evaluation=False, calibration_path=None):
                 or calibration.get("sample_count") != protocol["selection"]["calibration_size"]
                 or calibration.get("calibration_ids") != manifest["splits"]["calibration"]):
             raise ValueError("Early-exit calibration does not match this protocol and manifest")
+        validate_calibration_record(calibration, protocol)
+        backend = calibration.get("backend", {})
+        environment = calibration.get("environment", {})
+        source = Path(__file__).parent
+        source_hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                         for path in source.glob("*.py")}
+        if (backend.get("pinned_checkpoint_loaded") is not True
+                or backend.get("model_id") != MODEL_ID
+                or backend.get("revision") != MODEL_REVISION
+                or backend.get("device") != "cpu"
+                or backend.get("python") != "3.11.9"
+                or backend.get("torch", "").split("+")[0] != "2.9.1"
+                or backend.get("transformers") != "4.57.3"
+                or not environment.get("platform", "").startswith("Windows")
+                or environment.get("source_sha256") != source_hashes):
+            raise ValueError("Early-exit calibration is not from the pinned Windows backend and source")
     variants = json.loads((Path(__file__).resolve().parents[2] /
                            "configs/phase1-options.json").read_text(encoding="utf-8"))
     if calibration is not None and calibration["selected"] is not None:
@@ -33,6 +51,8 @@ def run_suite(config_path, *, allow_evaluation=False, calibration_path=None):
         raise ValueError("Duplicate phase-one option names")
     base = Path(config["output_dir"])
     base.mkdir(parents=True, exist_ok=False)
+    if calibration is not None:
+        write_json(base / "early-exit-calibration.json", calibration)
     configurations = base / "configurations"
     configurations.mkdir()
     outcomes = []

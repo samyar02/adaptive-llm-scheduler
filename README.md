@@ -25,6 +25,8 @@ The base package has no runtime dependencies. For real inference, use the [backe
 
 The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English LAMBADA, disjoint calibration/evaluation subsets and a tested exact-match scorer. Use the [A4 runner guide](docs/experiments.md) for preparation and the [Phase 1 approximation run guide](docs/phase1-b.md) for calibration, matched profiles, and report generation. Real early-exit calibration remains pending.
 
+The [Persian technical report](report/main.pdf) records the current Phase 1 method and evidence. Its empirical results section remains open until selected-hardware profiles complete.
+
 ## Repository map
 
 See the [A5 profiling guide](docs/profiling.md) for repeat/warmup handling, service/stage timing, peak-memory semantics, explicit energy unavailability and commands.

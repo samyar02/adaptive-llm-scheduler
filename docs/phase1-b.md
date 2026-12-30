@@ -10,7 +10,10 @@ manifest must already exist and match the pinned dataset checksum.
 2. Calibrate early exit on the 256 calibration requests:
    `python -m adaptive_llm_scheduler.experiments calibrate --config configs/phase1-calibration.json`
 3. Freeze the selected pair in `results/phase1-calibration/early-exit-calibration.json`.
-   If `selected` is null, early exit is omitted from the suite.
+   If `selected` is null, early exit is omitted from the suite. The suite
+   verifies all 16 candidate quality gates and checks that calibration used
+   the pinned Windows backend and current source. Calibration timing is
+   unwarmed diagnostic wall time, not a B5 profile.
 4. Run matched held-out profiles, including the selected exit if eligible:
    `python -m adaptive_llm_scheduler.suite --config configs/phase1-evaluation.json --allow-evaluation --calibration results/phase1-calibration/early-exit-calibration.json`
 5. Install the optional plotting dependency, then build the report:
@@ -29,6 +32,7 @@ the latter includes preparation. Energy remains unavailable without a validated
 CPU joule meter. FP6/INT4 references are FP32 execution after weight rounding.
 The report and raw measurements stay under ignored `results/`; publish only
 reviewed aggregate artifacts, with their environment and protocol identities.
-`phase1-reproducibility.zip` contains the report, figures, configurations,
+`phase1-reproducibility.zip` contains the report, figures, calibration evidence,
+configurations,
 environment summaries, and timing/score records with prompt and reference text
 removed. Extract it and rerun the reporting command to recreate the figures.

@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 from adaptive_llm_scheduler.backend import GenerationResult
-from adaptive_llm_scheduler.calibration import calibrate_early_exit
+from adaptive_llm_scheduler.calibration import calibrate_early_exit, validate_calibration_record
 from adaptive_llm_scheduler.evaluation import prepare_example
 
 
@@ -50,6 +50,12 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(len(result["candidates"]), 4)
         self.assertEqual(result["baseline_accuracy"], 1.0)
         self.assertFalse(result["candidates"][0]["eligible"])
+        self.assertGreaterEqual(result["candidates"][0]["mean_attempt_seconds_unwarmed"], 0)
+        protocol["selection"]["calibration_size"] = len(examples)
+        validate_calibration_record(result, protocol)
+        result["selected"] = {"exit_depth": 10, "exit_threshold": 0.8}
+        with self.assertRaisesRegex(ValueError, "first qualifying"):
+            validate_calibration_record(result, protocol)
 
 
 if __name__ == "__main__":

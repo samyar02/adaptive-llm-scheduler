@@ -9,6 +9,7 @@ from pathlib import Path
 from statistics import mean, stdev
 from zipfile import ZipFile, ZIP_DEFLATED
 
+from .calibration import validate_calibration_record
 from .experiments import digest
 from .profiling import distribution
 
@@ -99,6 +100,20 @@ def load_profiles(suite_dir):
         profiles.append((item["name"], run, summary, measured))
     if profiles[0][0] != "fp32":
         raise ValueError("The FP32 default baseline must be first")
+    calibration_path = suite_dir / "early-exit-calibration.json"
+    if "early-exit" in suite["expected_names"]:
+        if not calibration_path.exists():
+            raise ValueError("Selected early-exit calibration evidence is missing")
+        calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
+        protocol = profiles[0][1]["protocol"]
+        validate_calibration_record(calibration, protocol)
+        early = next(run for name, run, _, _ in profiles if name == "early-exit")
+        requested = early["config"]["execution_options"]
+        if (calibration["protocol_sha256"] != digest(protocol)
+                or calibration["manifest_sha256"] != profiles[0][1]["manifest_sha256"]
+                or calibration["selected"] != {"exit_depth": requested["exit_depth"],
+                                                "exit_threshold": requested["exit_threshold"]}):
+            raise ValueError("Early-exit profile does not match calibration evidence")
     return profiles
 
 
@@ -173,6 +188,16 @@ def render_report(suite_dir):
                      f"{memory_text} |")
     lines.extend(["", "![Quality and latency](quality-latency.png)", "",
                   "![Latency distribution](latency-distribution.png)", ""])
+    calibration_path = suite_dir / "early-exit-calibration.json"
+    if calibration_path.exists():
+        calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
+        selection = calibration["selected"]
+        lines.extend(["## Early-exit calibration", "",
+                      (f"Selected depth {selection['exit_depth']} and confidence threshold "
+                       f"{selection['exit_threshold']} on the calibration split."
+                       if selection is not None else
+                       "No candidate met the prespecified calibration gates; early exit was omitted."),
+                      "The full candidate record is in `early-exit-calibration.json`.", ""])
     if any(value is not None for value in rss):
         lines.extend(["![Memory](request-memory.png)", ""])
     lines.extend(["## Measurement limits", "",
@@ -193,6 +218,8 @@ def render_report(suite_dir):
             archive.write(suite_dir / name, name)
         if (suite_dir / "request-memory.png").exists():
             archive.write(suite_dir / "request-memory.png", "request-memory.png")
+        if calibration_path.exists():
+            archive.write(calibration_path, "early-exit-calibration.json")
         for name in ("backend-selection.json", "evaluation-protocol.json",
                      "phase1-options.json"):
             archive.write(root / "configs" / name, "configs/" + name)
