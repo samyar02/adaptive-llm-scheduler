@@ -16,6 +16,8 @@ class SuiteTests(unittest.TestCase):
             output = Path(directory) / "results"
             config = json.loads(Path("configs/phase1-evaluation.json").read_text())
             config["output_dir"] = str(output)
+            config["manifest_path"] = str(Path(directory) / "manifest.json")
+            Path(config["manifest_path"]).write_text(json.dumps({"splits": {"evaluation": []}}))
             path.write_text(json.dumps(config))
             commands = []
             def completed(command, **kwargs):
@@ -39,6 +41,7 @@ class SuiteTests(unittest.TestCase):
             self.assertTrue(all("profile" in command for command in commands))
             self.assertEqual(json.loads((output / "suite.json").read_text())["status"],
                              "completed")
+            self.assertTrue((output / "manifest.json").exists())
 
     def test_evaluation_requires_explicit_release_before_output(self):
         with tempfile.TemporaryDirectory() as directory:

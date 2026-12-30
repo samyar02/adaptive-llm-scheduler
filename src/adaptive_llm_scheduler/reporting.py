@@ -10,7 +10,7 @@ from statistics import mean, stdev
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from .calibration import validate_calibration_record
-from .experiments import digest
+from .experiments import DATASET_SHA256, digest
 from .profiling import distribution
 
 
@@ -24,6 +24,7 @@ def load_profiles(suite_dir):
         raise ValueError("Suite has missing or failed configurations")
     if len({item["name"] for item in outcomes}) != len(outcomes):
         raise ValueError("Suite has duplicate configuration names")
+    manifest = json.loads((suite_dir / "manifest.json").read_text(encoding="utf-8"))
     profiles = []
     reference = None
     for item in outcomes:
@@ -46,6 +47,10 @@ def load_profiles(suite_dir):
                 or run["config"]["subset"] != "evaluation"
                 or run["config"]["configuration_name"] != item["name"]
                 or len(ids) != 256 or len(set(ids)) != 256
+                or run["manifest_sha256"] != digest(manifest)
+                or manifest["splits"]["evaluation"] != ids
+                or manifest["protocol_sha256"] != digest(run["protocol"])
+                or manifest["dataset_sha256"] != DATASET_SHA256
                 or summary["run_status"] != "completed" or not summary["timing_complete"]
                 or not summary["quality"]["complete"] or summary["failures"] != 0
                 or summary["warmup_failures"] != 0
@@ -213,7 +218,7 @@ def render_report(suite_dir):
     target.write_text("\n".join(lines), encoding="utf-8")
     bundle = suite_dir / "phase1-reproducibility.zip"
     with ZipFile(bundle, "w", compression=ZIP_DEFLATED) as archive:
-        for name in ("suite.json", "phase1-report.md", "quality-latency.png",
+        for name in ("suite.json", "manifest.json", "phase1-report.md", "quality-latency.png",
                      "latency-distribution.png"):
             archive.write(suite_dir / name, name)
         if (suite_dir / "request-memory.png").exists():

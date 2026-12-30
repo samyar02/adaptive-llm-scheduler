@@ -32,7 +32,7 @@ the latter includes preparation. Energy remains unavailable without a validated
 CPU joule meter. FP6/INT4 references are FP32 execution after weight rounding.
 The report and raw measurements stay under ignored `results/`; publish only
 reviewed aggregate artifacts, with their environment and protocol identities.
-`phase1-reproducibility.zip` contains the report, figures, calibration evidence,
-configurations,
+`phase1-reproducibility.zip` contains the report, figures, selected dataset
+manifest, calibration evidence, configurations,
 environment summaries, and timing/score records with prompt and reference text
 removed. Extract it and rerun the reporting command to recreate the figures.

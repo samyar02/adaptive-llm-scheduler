@@ -17,10 +17,10 @@ def run_suite(config_path, *, allow_evaluation=False, calibration_path=None):
     config, protocol, _, _ = load_config(config_path)
     if config["subset"] == "evaluation" and not allow_evaluation:
         raise ValueError("Held-out evaluation requires explicit --allow-evaluation")
+    manifest = json.loads(Path(config["manifest_path"]).read_text(encoding="utf-8"))
     calibration = None
     if calibration_path is not None:
         calibration = json.loads(Path(calibration_path).read_text(encoding="utf-8"))
-        manifest = json.loads(Path(config["manifest_path"]).read_text(encoding="utf-8"))
         if (calibration.get("protocol_sha256") != digest(protocol)
                 or calibration.get("manifest_sha256") != digest(manifest)
                 or calibration.get("sample_count") != protocol["selection"]["calibration_size"]
@@ -51,6 +51,7 @@ def run_suite(config_path, *, allow_evaluation=False, calibration_path=None):
         raise ValueError("Duplicate phase-one option names")
     base = Path(config["output_dir"])
     base.mkdir(parents=True, exist_ok=False)
+    write_json(base / "manifest.json", manifest)
     if calibration is not None:
         write_json(base / "early-exit-calibration.json", calibration)
     configurations = base / "configurations"

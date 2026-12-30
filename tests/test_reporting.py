@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from adaptive_llm_scheduler.profiling import aggregate
 from adaptive_llm_scheduler.reporting import load_profiles, render_report
-from adaptive_llm_scheduler.experiments import digest
+from adaptive_llm_scheduler.experiments import DATASET_SHA256, digest
 
 
 class ReportingTests(unittest.TestCase):
@@ -25,6 +25,10 @@ class ReportingTests(unittest.TestCase):
             configurations.mkdir()
             ids = [f"sample-{index}" for index in range(256)]
             protocol = json.loads(Path("configs/evaluation-protocol.json").read_text())
+            manifest = {"splits": {"evaluation": ids},
+                        "protocol_sha256": digest(protocol),
+                        "dataset_sha256": DATASET_SHA256}
+            (root / "manifest.json").write_text(json.dumps(manifest))
             default = {"precision": "float32", "attention_window": None,
                        "token_keep_ratio": 1.0, "exit_depth": None, "exit_threshold": None}
             source = Path("src/adaptive_llm_scheduler")
@@ -43,7 +47,7 @@ class ReportingTests(unittest.TestCase):
                                    "transformers": "4.57.3"},
                        "config": {"subset": "evaluation", "configuration_name": name,
                                   "execution_options": options},
-                       "protocol": protocol, "manifest_sha256": "manifest",
+                       "protocol": protocol, "manifest_sha256": digest(manifest),
                        "environment": {"source_sha256": source_hashes,
                                        "platform": "Windows-11"},
                        "requested_ids": ids}
@@ -86,7 +90,8 @@ class ReportingTests(unittest.TestCase):
                            "candidates": candidates,
                            "selected": {"exit_depth": 10, "exit_threshold": 0.8},
                            "no_qualifying_exit": False,
-                           "protocol_sha256": digest(protocol), "manifest_sha256": "manifest"}
+                           "protocol_sha256": digest(protocol),
+                           "manifest_sha256": digest(manifest)}
             (root / "early-exit-calibration.json").write_text(json.dumps(calibration))
             self.assertEqual(len(load_profiles(root)), 3)
             if importlib.util.find_spec("matplotlib") is not None:
@@ -94,6 +99,7 @@ class ReportingTests(unittest.TestCase):
                 self.assertEqual(len(list(root.glob("*.png"))), 3)
                 with ZipFile(root / "phase1-reproducibility.zip") as archive:
                     self.assertIn("early-exit-calibration.json", archive.namelist())
+                    self.assertIn("manifest.json", archive.namelist())
                     saved = archive.read("fp32/requests.jsonl").decode()
                     self.assertNotIn('"prompt"', saved)
                     self.assertNotIn('"reference"', saved)
@@ -110,7 +116,7 @@ class ReportingTests(unittest.TestCase):
             altered = json.loads(run_path.read_text())
             altered["manifest_sha256"] = "different"
             run_path.write_text(json.dumps(altered))
-            with self.assertRaisesRegex(ValueError, "same protocol"):
+            with self.assertRaisesRegex(ValueError, "Incomplete evaluation profile"):
                 load_profiles(root)
 
 
