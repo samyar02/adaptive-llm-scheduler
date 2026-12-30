@@ -20,4 +20,6 @@ A6 packages environment setup, pinned model/dataset revisions, quality definitio
 
 Use [TEAMMATE_HANDOFF.md](TEAMMATE_HANDOFF.md) as the shared entry point for Arian's requested model/hardware, baseline command, dataset/metric, early-exit criterion and measurement-method details. It distinguishes ready material from pending A4–A6 work.
 
+The [A6 handoff package](handoff-phase1.md) now consolidates the reproducible baseline configuration, requirement audit, limitations and Arian's review checklist. Package publication does not mean acceptance: the full baseline is memory-blocked and A6 remains open until the run and teammate review succeed. B ownership and its handoff gate remain unchanged.
+
 Phase 2 remains a documented backlog with no active scheduler or load-evaluation issues. Estimates are relative effort and should be revisited after feasibility findings while keeping the split balanced.

@@ -1,5 +1,7 @@
 # Tests
 
+`test_handoff.py` validates aggregate-only report export, missing/deferred states, pinned model/protocol/manifest coverage, sample/repeat counts and rejection of smoke runs as full baselines. Its completed-artifact fixtures are synthetic, never model performance evidence. The generator always leaves human teammate review pending.
+
 `test_profiling.py` checks CPU timing/resource semantics, percentile calculations, repeat-independent quality counts, matched permutations, failed samples, diagnostic-hook cleanup and cooperative RSS stopping. Its real Torch hook test uses a tiny Linear module; this is instrumentation validation, not an LLM benchmark. Energy remains unavailable without calibrated instrumentation.
 
 `test_experiments.py` checks offline preparation, duplicates/exclusions, manifest/protocol validation, held-out opt-in, failure journaling, reference isolation and interrupted/deferred initialization using synthetic fixtures. These tests require no downloaded dataset or model.

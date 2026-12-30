@@ -29,4 +29,6 @@ Source: [project description](../project_description_en.md). Preserve the comple
 
 ## Support decisions
 
+The [A6 source-requirement audit](handoff-phase1.md) maps every Phase 1 option and deferred Phase 2 result to its current disposition. A1–A5 implementation does not imply successful full baseline evaluation: [the report](baseline-report.md) is currently blocked by memory admission, and teammate review is pending. Those requirements remain open rather than waived.
+
 For every named approximation, record native implementation, emulation, or unsupported status; model/backend/hardware constraints; evidence; layer/stage granularity; quality implications; and next action. Label emulation and do not claim native acceleration from it. Never replace FP6 with FP8 without a documented scope decision. Unsupported options remain in the matrix and report rather than being treated as implemented. Any required-scope deviation must be surfaced for course review, not assumed approved.

@@ -1,0 +1,15 @@
+{
+  "configuration_name": "default-fp32-calibration-baseline",
+  "protocol": "configs/evaluation-protocol.json",
+  "backend_selection": "configs/backend-selection.json",
+  "dataset_path": "data/lambada_test_en.jsonl",
+  "manifest_path": "data/phase1-manifest.json",
+  "output_dir": "results/a6-baseline",
+  "subset": "calibration",
+  "execution_options": {
+    "precision": "float32",
+    "attention_window": null,
+    "token_keep_ratio": 1.0,
+    "exit_depth": null
+  }
+}
