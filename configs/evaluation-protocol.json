@@ -1,0 +1,62 @@
+{
+  "protocol_version": "phase1-lambada-first-word-v1",
+  "dataset": {
+    "id": "EleutherAI/lambada_openai",
+    "revision": "900124bf3b8235c6daf21033af9948b3f07346c4",
+    "config": "en",
+    "source_split": "test",
+    "data_file": "data/lambada_test_en.jsonl",
+    "expected_source_rows": 5153,
+    "text_field": "text"
+  },
+  "tokenizer": {
+    "id": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "add_special_tokens": false
+  },
+  "selection": {
+    "seed": 42,
+    "method": "sha256_seed_colon_content_id",
+    "calibration_size": 256,
+    "evaluation_size": 256,
+    "smoke_size_from_calibration": 8,
+    "max_prompt_tokens": 512,
+    "overlong_policy": "exclude_before_selection_no_truncation",
+    "duplicate_policy": "deduplicate_canonical_whitespace_content"
+  },
+  "generation": {
+    "batch_size": 1,
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 16,
+    "use_cache": true,
+    "eos_token_id": 0,
+    "pad_token_id": 0,
+    "seed": 42,
+    "return_full_text": false
+  },
+  "quality": {
+    "metric": "first_generated_word_exact_match_accuracy",
+    "direction": "higher_is_better",
+    "case_sensitive": true,
+    "punctuation_sensitive": true,
+    "max_absolute_accuracy_drop": 0.02,
+    "minimum_baseline_word_agreement": 0.95,
+    "failure_policy": "score_zero_keep_in_denominator"
+  },
+  "early_exit_calibration": {
+    "candidate_depths": [10, 15, 20, 25],
+    "confidence_thresholds": [0.8, 0.9, 0.95, 0.99],
+    "criterion": "same_top1_at_depth_minus_one_and_depth_with_both_probabilities_at_least_threshold",
+    "selection": "lowest_depth_then_lowest_threshold_passing_both_calibration_quality_gates",
+    "no_passing_candidate": "disable_early_exit_full_depth_30",
+    "minimum_calibration_requests_with_actual_exit": 1,
+    "status": "defined_not_calibrated"
+  },
+  "measurement": {
+    "warmup_requests_from_calibration": 8,
+    "timing_repetitions": 3,
+    "quality_repetitions": 1,
+    "repeat_order_seed": 42
+  }
+}

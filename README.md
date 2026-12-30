@@ -23,6 +23,8 @@ python -m unittest discover -s tests -v
 
 The scaffold has no runtime dependencies. A1 selected a CPU backend with [optional direct pins](requirements/backend-cpu.txt); these have not been installed or runtime-validated. See the [feasibility audit](docs/feasibility.md) for model revision, observed hardware, complete capability matrix and limitations. A3 implements and validates that backend.
 
+The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English LAMBADA, disjoint calibration/evaluation subsets and a tested exact-match scorer. Dataset preparation, model runs and early-exit calibration remain pending.
+
 ## Repository map
 
 - `AGENTS.md`: instructions for coding agents.
@@ -37,4 +39,4 @@ The scaffold has no runtime dependencies. A1 selected a CPU backend with [option
 
 Only **Phase 1** is active: model/dataset selection, quality definition, available approximation implementations, and per-option latency/quality measurements.
 
-Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), and [ownership/workflow guide](docs/BOARD.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is owned by Arian-Akbari. A1 is complete; A2 is next. Adaptive scheduling and workload-level evaluation belong to Phase 2.
+Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), and [ownership/workflow guide](docs/BOARD.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is owned by Arian-Akbari. A1 and A2 deliverables are complete pending teammate review; A3 is next. Adaptive scheduling and workload-level evaluation belong to Phase 2.

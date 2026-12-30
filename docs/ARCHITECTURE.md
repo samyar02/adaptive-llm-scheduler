@@ -24,9 +24,13 @@ Select the pinned SmolLM2-135M model with CPU eager PyTorch 2.9.1 and Transforme
 
 Keep the full-depth/full-attention loader-default FP32 baseline distinct from BF16 checkpoint storage. Prepare static precision variants outside request timing. Native FP6 is unavailable locally; INT4 arithmetic and trained early exit are unestablished. Custom/emulated paths must be labelled and do not waive requirements. Preserve decoder boundaries, cache and position metadata for later controls; Phase 2 policy stays deferred.
 
+## A2 evaluation contract
+
+Use pinned English LAMBADA with custom, disjoint 256-example calibration/evaluation subsets; this is not a full official benchmark score. See [evaluation protocol](evaluation-protocol.md) and [configuration](../configs/evaluation-protocol.json). Last-word reference extraction, first-generated-word exact-match scoring and content-hash subset selection are backend-independent in `evaluation.py`. References stay outside inference inputs. Frozen thresholds allow 0.02 absolute accuracy loss and require 0.95 baseline agreement for early-exit calibration. Actual exit calibration and model measurements are pending B4/B5.
+
 ## Open decisions
 
-- Dataset/quality definition (A2) and runtime validation of the selected stack (A3).
+- Runtime validation of the selected stack (A3), tokenizer-filtered dataset manifests and experiment execution (A4).
 - Implementation and validation of approximation controls, including unsupported-path disposition (B1–B4).
 - Quality metric, threshold, and calibration procedure.
 - Queueing, concurrency, admission, and cancellation behavior.
