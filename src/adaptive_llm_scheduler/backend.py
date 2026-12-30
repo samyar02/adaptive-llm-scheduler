@@ -228,7 +228,7 @@ class TorchCPUBackend:
         )
 
     def named_stages(self) -> Mapping[str, Any]:
-        stages = {"embedding": self._model.model.embed_tokens}
+        stages = {"model_forward": self._model, "embedding": self._model.model.embed_tokens}
         for index, layer in enumerate(self._model.model.layers, start=1):
             stages[f"decoder.{index}"] = layer
             stages[f"decoder.{index}.attention"] = layer.self_attn

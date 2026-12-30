@@ -1,239 +1,214 @@
-"""Matched, static-option Phase 1 request profiling."""
+"""CPU profiling with explicit timing boundaries and missing-resource semantics."""
 
-import argparse
-from dataclasses import asdict
-import json
+from collections import defaultdict
+import ctypes
+import math
 import os
 from pathlib import Path
-import platform
 import random
-import subprocess
-import sys
+import statistics
+import threading
 import time
 
-from .backend import ExecutionOptions, InferenceRequest, TorchCPUBackend
-from .evaluation import exact_match
-from .experiments import (available_memory_bytes, digest, environment, load_config,
-                          prepare, verify_manifest, write_json)
+
+class ResourceLimitExceeded(RuntimeError):
+    pass
 
 
-def peak_rss_bytes():
+def process_memory():
+    """Current RSS and OS process-lifetime high-water RSS, in bytes."""
     if os.name == "nt":
-        import ctypes
         from ctypes import wintypes
-        class ProcessMemoryCounters(ctypes.Structure):
-            _fields_ = [("cb", wintypes.DWORD), ("page_faults", wintypes.DWORD)] + [
+        class Counters(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [
                 (name, ctypes.c_size_t) for name in
-                ("peak_working_set", "working_set", "quota_peak_paged_pool",
-                 "quota_paged_pool", "quota_peak_nonpaged_pool", "quota_nonpaged_pool",
-                 "pagefile_usage", "peak_pagefile_usage")]
-        counters = ProcessMemoryCounters()
-        counters.cb = ctypes.sizeof(counters)
+                ["peak_rss", "rss", "peak_paged", "paged", "peak_nonpaged",
+                 "nonpaged", "pagefile", "peak_pagefile"]]
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         psapi = ctypes.WinDLL("psapi", use_last_error=True)
         kernel.GetCurrentProcess.restype = wintypes.HANDLE
-        psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
-        if not psapi.GetProcessMemoryInfo(kernel.GetCurrentProcess(),
-                                          ctypes.byref(counters), counters.cb):
-            raise OSError(ctypes.get_last_error(), "GetProcessMemoryInfo failed")
-        return int(counters.peak_working_set)
-    import resource
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return int(peak if platform.system() == "Darwin" else peak * 1024)
+        psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+        counters = Counters()
+        counters.cb = ctypes.sizeof(counters)
+        if not psapi.GetProcessMemoryInfo(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return {"rss_bytes": counters.rss, "process_peak_rss_bytes": counters.peak_rss,
+                "method": "Windows GetProcessMemoryInfo"}
+    if Path("/proc/self/status").exists():
+        fields = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines())
+        return {"rss_bytes": int(fields["VmRSS"].split()[0]) * 1024,
+                "process_peak_rss_bytes": int(fields["VmHWM"].split()[0]) * 1024,
+                "method": "Linux proc self status"}
+    return {"rss_bytes": None, "process_peak_rss_bytes": None,
+            "method": "unavailable: no validated platform memory reader"}
 
 
-def percentile(values, fraction):
+class StageTimer:
+    """Diagnostic hooks. Nested stage times overlap and must not be summed."""
+    def __init__(self, stages, clock=time.perf_counter_ns):
+        if "model_forward" not in stages:
+            raise ValueError("Backend must expose model_forward for prefill/decode classification")
+        self.stages, self.clock = stages, clock
+        self.handles = []
+        self.samples = []
+        self.pending = defaultdict(list)
+        self.calls = 0
+        self.phase = None
+
+    def __enter__(self):
+        try:
+            for name, module in self.stages.items():
+                def before(module, args, name=name):
+                    if name == "model_forward":
+                        self.phase = "prefill" if self.calls == 0 else "decode"
+                        self.calls += 1
+                    self.pending[name].append((self.clock(), self.phase))
+                def after(module, args, output, name=name):
+                    if self.pending[name]:
+                        start, phase = self.pending[name].pop()
+                        self.samples.append({"stage": name, "phase": phase,
+                                             "seconds": (self.clock() - start) / 1e9})
+                self.handles.append(module.register_forward_pre_hook(before))
+                self.handles.append(module.register_forward_hook(after, always_call=True))
+        except BaseException:
+            self.__exit__(None, None, None)
+            raise
+        return self
+
+    def __exit__(self, *args):
+        for handle in self.handles:
+            handle.remove()
+
+
+class RequestMeasurement:
+    """Wall time around generate(); sampled RSS is not an exact request peak."""
+    def __init__(self, *, stages=None, memory=process_memory, clock=time.perf_counter_ns,
+                 sample_interval_seconds=0.01):
+        self.memory, self.clock = memory, clock
+        self.interval = sample_interval_seconds
+        self.stage_timer = StageTimer(stages, clock) if stages is not None else None
+        self.stop = threading.Event()
+        self.metrics = {}
+        self.observations = []
+        self.errors = []
+
+    def sample(self):
+        try:
+            self.observations.append(self.memory())
+        except Exception as error:
+            self.errors.append(type(error).__name__)
+
+    def poll(self):
+        while not self.stop.wait(self.interval):
+            self.sample()
+
+    def __enter__(self):
+        self.sample()
+        self.thread = threading.Thread(target=self.poll, daemon=True)
+        self.thread.start()
+        try:
+            if self.stage_timer:
+                self.stage_timer.__enter__()
+        except BaseException:
+            self.stop.set()
+            self.thread.join()
+            raise
+        self.metrics["start_monotonic_ns"] = self.clock()
+        return self
+
+    def __exit__(self, *args):
+        end = self.clock()
+        self.metrics.update(completion_monotonic_ns=end,
+                            service_seconds=(end - self.metrics["start_monotonic_ns"]) / 1e9,
+                            arrival_monotonic_ns=None, deadline_monotonic_ns=None,
+                            instrumentation="stages_and_sampled_rss" if self.stage_timer else "sampled_rss",
+                            sample_interval_seconds=self.interval,
+                            energy_joules=None,
+                            energy_unavailable_reason="No calibrated CPU energy reader configured",
+                            prefill_model_forward_seconds=None, decode_model_forward_seconds=None,
+                            stage_unavailable_reason=None if self.stage_timer else "Diagnostic stage hooks disabled",
+                            accelerator_synchronization="not_applicable_cpu_only")
+        self.stop.set()
+        self.thread.join()
+        self.sample()
+        if self.stage_timer:
+            self.stage_timer.__exit__(*args)
+        rss = [s["rss_bytes"] for s in self.observations if s["rss_bytes"] is not None]
+        peaks = [s["process_peak_rss_bytes"] for s in self.observations if s["process_peak_rss_bytes"] is not None]
+        self.metrics.update(sampled_request_peak_rss_bytes=max(rss, default=None),
+                            process_lifetime_peak_rss_bytes=max(peaks, default=None),
+                            memory_samples=len(rss), memory_errors=self.errors,
+                            memory_method=self.observations[0]["method"] if self.observations else "unavailable",
+                            stage_samples=self.stage_timer.samples if self.stage_timer else None)
+        if self.stage_timer:
+            for phase in ["prefill", "decode"]:
+                self.metrics[phase + "_model_forward_seconds"] = sum(
+                    s["seconds"] for s in self.stage_timer.samples
+                    if s["stage"] == "model_forward" and s["phase"] == phase)
+
+
+def schedule(examples, warmups, repeats, seed):
+    for example in warmups:
+        yield "warmup", -1, example
+    for repeat in range(repeats):
+        ordered = list(examples)
+        random.Random(seed + repeat).shuffle(ordered)
+        for example in ordered:
+            yield "measurement", repeat, example
+
+
+def distribution(samples):
+    values = sorted(samples)
+    if any(not math.isfinite(value) or value < 0 for value in values):
+        raise ValueError("Timing samples must be finite and nonnegative")
     if not values:
-        return None
-    ordered = sorted(values)
-    position = (len(ordered) - 1) * fraction
-    lower = int(position)
-    upper = min(lower + 1, len(ordered) - 1)
-    return ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
+        return {"count": 0, "mean": None, "p50": None, "p90": None, "p95": None,
+                "p99": None, "stddev": None, "min": None, "max": None, "ecdf_samples": []}
+    def percentile(p):
+        index = (len(values) - 1) * p
+        lower = int(index)
+        return values[lower] + (values[math.ceil(index)] - values[lower]) * (index - lower)
+    return {"count": len(values), "mean": statistics.fmean(values),
+            "stddev": statistics.stdev(values) if len(values) > 1 else 0.0,
+            "min": values[0], "max": values[-1],
+            **{f"p{p}": percentile(p / 100) for p in [50, 90, 95, 99]},
+            "ecdf_samples": values}
 
 
-def profile(config, protocol, options, manifest, examples, warmups, backend_factory,
-            rss_limit_bytes=None):
-    if not examples or len(warmups) != protocol["measurement"]["warmup_requests_from_calibration"]:
-        raise ValueError("Expected nonempty examples and exact protocol warmups")
-    output = Path(config["output_dir"])
-    output.mkdir(parents=True, exist_ok=False)
-    run = {"status": "initializing", "config": config, "protocol_sha256": digest(protocol),
-           "manifest_sha256": digest(manifest), "environment": environment(),
-           "requested_options": asdict(options), "requested": len(examples),
-           "requested_ids": [example.sample_id for example in examples],
-           "timing_repetitions": protocol["measurement"]["timing_repetitions"],
-           "warmup_requests": len(warmups),
-           "measurement": "monotonic_per_request_wall_time_seconds",
-           "energy_joules": None, "energy_reason": "No validated CPU energy meter"}
-    write_json(output / "profile.json", run)
-    latencies = []
-    correct = failures = 0
-    try:
-        start = time.perf_counter_ns()
-        backend = backend_factory()
-        run["preparation_seconds"] = (time.perf_counter_ns() - start) / 1e9
-        run["backend"] = backend.describe()
-        run["status"] = "warming_up"
-        write_json(output / "profile.json", run)
-        for example in warmups:
-            backend.generate(InferenceRequest(example.prompt,
-                                             protocol["generation"]["max_new_tokens"],
-                                             protocol["generation"]["seed"]), options)
-        run["status"] = "running"
-        write_json(output / "profile.json", run)
-        with (output / "samples.jsonl").open("x", encoding="utf-8") as journal:
-            for repetition in range(protocol["measurement"]["timing_repetitions"]):
-                order = list(range(len(examples)))
-                random.Random(protocol["measurement"]["repeat_order_seed"] + repetition).shuffle(order)
-                for index in order:
-                    example = examples[index]
-                    request = InferenceRequest(example.prompt,
-                                               protocol["generation"]["max_new_tokens"],
-                                               protocol["generation"]["seed"])
-                    record = {"repetition": repetition, "sample_id": example.sample_id,
-                              "status": "failed", "requested_options": asdict(options)}
-                    started = time.perf_counter_ns()
-                    try:
-                        result = backend.generate(request, options)
-                        elapsed = (time.perf_counter_ns() - started) / 1e9
-                        if any(result.effective_settings.get(key) != value
-                               for key, value in asdict(options).items()):
-                            raise RuntimeError("Effective settings differ from requested options")
-                        record.update(status="success", completion=result.completion,
-                                      input_token_count=result.input_token_count,
-                                      generated_token_ids=result.generated_token_ids,
-                                      effective_settings=dict(result.effective_settings))
-                        if repetition == 0:
-                            score = exact_match(result.completion, example.reference)
-                            record["score"] = score
-                            correct += score
-                    except Exception as error:
-                        elapsed = (time.perf_counter_ns() - started) / 1e9
-                        record.update(error_type=type(error).__name__, error_message=str(error))
-                        failures += 1
-                        if repetition == 0:
-                            record["score"] = 0
-                    record["latency_seconds"] = elapsed
-                    if record["status"] == "success":
-                        latencies.append(record["latency_seconds"])
-                    journal.write(json.dumps(record, ensure_ascii=True) + "\n")
-                    journal.flush()
-        peak = peak_rss_bytes()
-        run.update(status=("resource_limit_exceeded" if rss_limit_bytes is not None
-                           and peak > rss_limit_bytes else
-                           "completed_with_failures" if failures else "completed"),
-                   quality_correct=correct, quality_denominator=len(examples),
-                   quality_accuracy=correct / len(examples), failures=failures,
-                   successful_timing_samples=len(latencies),
-                   latency_seconds={"mean": sum(latencies) / len(latencies) if latencies else None,
-                                    "p50": percentile(latencies, 0.5),
-                                    "p90": percentile(latencies, 0.9),
-                                    "p95": percentile(latencies, 0.95),
-                                    "p99": percentile(latencies, 0.99)},
-                   peak_rss_bytes=peak, max_process_rss_bytes=rss_limit_bytes)
-    except BaseException as error:
-        run.update(status="interrupted" if isinstance(error, KeyboardInterrupt) else "failed",
-                   error_type=type(error).__name__, error_message=str(error))
-        raise
-    finally:
-        write_json(output / "profile.json", run)
-    return run
-
-
-def run_suite(config_path, *, allow_evaluation=False, calibration_path=None):
-    config, protocol, _, _ = load_config(config_path)
-    if config["subset"] == "evaluation" and not allow_evaluation:
-        raise ValueError("Held-out evaluation requires explicit --allow-evaluation")
-    calibration = None
-    if calibration_path is not None:
-        calibration = json.loads(Path(calibration_path).read_text(encoding="utf-8"))
-        manifest = json.loads(Path(config["manifest_path"]).read_text(encoding="utf-8"))
-        if (calibration.get("protocol_sha256") != digest(protocol)
-                or calibration.get("manifest_sha256") != digest(manifest)
-                or calibration.get("sample_count") != protocol["selection"]["calibration_size"]
-                or calibration.get("calibration_ids") != manifest["splits"]["calibration"]):
-            raise ValueError("Early-exit calibration does not match this protocol and manifest")
-    base = Path(config["output_dir"])
-    base.mkdir(parents=True, exist_ok=False)
-    variants = json.loads((Path(__file__).resolve().parents[2] / "configs/phase1-options.json").read_text(encoding="utf-8"))
-    if calibration is not None:
-        if calibration["selected"] is not None:
-            variants.append({"name": "early-exit", **calibration["selected"]})
-    configurations = base / "configurations"
-    configurations.mkdir()
-    outcomes = []
-    expected_names = [variant["name"] for variant in variants]
-    if len(set(expected_names)) != len(expected_names):
-        raise ValueError("Duplicate phase-one option names")
-    write_json(base / "suite.json", {"status": "running", "expected_names": expected_names,
-                                     "outcomes": outcomes})
-    for variant in variants:
-        name = variant["name"]
-        options = ExecutionOptions(**{key: value for key, value in variant.items()
-                                      if key != "name"})
-        options.validate()
-        selected = dict(config, configuration_name=name,
-                        output_dir=str(base / name), execution_options=asdict(options))
-        path = configurations / f"{name}.json"
-        write_json(path, selected)
-        command = [sys.executable, "-m", "adaptive_llm_scheduler.profiling",
-                   "--config", str(path)]
-        if allow_evaluation:
-            command.append("--allow-evaluation")
-        result = subprocess.run(command, capture_output=True, text=True)
-        outcomes.append({"name": name, "returncode": result.returncode,
-                         "profile": str(base / name / "profile.json"),
-                         "error": result.stderr[-2000:] if result.returncode else None})
-        write_json(base / "suite.json", {"status": "running",
-                                         "expected_names": expected_names, "outcomes": outcomes})
-    write_json(base / "suite.json", {"status": "completed_with_failures" if any(
-        item["returncode"] != 0 for item in outcomes) else "completed",
-                                     "expected_names": expected_names, "outcomes": outcomes})
-    return outcomes
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", required=True)
-    parser.add_argument("--allow-evaluation", action="store_true")
-    parser.add_argument("--suite", action="store_true")
-    parser.add_argument("--calibration")
-    args = parser.parse_args()
-    if args.suite:
-        outcomes = run_suite(args.config, allow_evaluation=args.allow_evaluation,
-                             calibration_path=args.calibration)
-        print(json.dumps({"completed": sum(item["returncode"] == 0 for item in outcomes),
-                          "total": len(outcomes)}))
-        if any(item["returncode"] != 0 for item in outcomes):
-            raise SystemExit(1)
-        return
-    config, protocol, backend_config, options = load_config(args.config)
-    if config["subset"] == "evaluation" and not args.allow_evaluation:
-        parser.error("Held-out evaluation requires explicit --allow-evaluation after freezing settings")
-    from transformers import AutoTokenizer
-    tokenizer = AutoTokenizer.from_pretrained(
-        backend_config.model_id, revision=backend_config.revision,
-        cache_dir="models/huggingface", local_files_only=True, trust_remote_code=False)
-    manifest, groups = prepare(config, protocol, lambda prompt: len(
-        tokenizer.encode(prompt, add_special_tokens=False)))
-    verify_manifest(config["manifest_path"], manifest)
-    examples = (groups["calibration"][:protocol["selection"]["smoke_size_from_calibration"]]
-                if config["subset"] == "smoke" else groups[config["subset"]])
-    admission = json.loads(Path(config["backend_selection"]).read_text())["initial_envelope"]
-    if available_memory_bytes() < admission["minimum_available_system_memory_bytes"]:
-        raise RuntimeError("Insufficient available memory for profiling")
-    def load_backend():
-        return TorchCPUBackend.load(backend_config, local_files_only=True,
-                                    precision=options.precision)
-    warmups = groups["calibration"][:protocol["measurement"]["warmup_requests_from_calibration"]]
-    result = profile(config, protocol, options, manifest, examples, warmups,
-                     load_backend, admission["max_process_rss_bytes"])
-    print(json.dumps({k: result[k] for k in
-                      ["status", "quality_accuracy", "failures", "latency_seconds", "peak_rss_bytes"]}))
-    if result["status"] != "completed":
-        raise SystemExit(1)
-
-
-if __name__ == "__main__":
-    main()
+def aggregate(records):
+    measured = [r for r in records if r["phase"] == "measurement"]
+    modes = {r["measurement"]["instrumentation"] for r in measured
+             if "instrumentation" in r["measurement"]}
+    if len(modes) > 1:
+        raise ValueError("Do not pool diagnostic and non-stage timings")
+    first = [r for r in measured if r["repeat"] == 0]
+    if len({r["sample_id"] for r in first}) != len(first):
+        raise ValueError("Repeated first-pass sample IDs would inflate quality count")
+    correct, count = sum(r["score"] for r in first), len(first)
+    interval = None
+    if count:
+        z, p = 1.959963984540054, correct / count
+        center = (p + z*z/(2*count)) / (1 + z*z/count)
+        half = z * math.sqrt(p*(1-p)/count + z*z/(4*count*count)) / (1 + z*z/count)
+        interval = [max(0, center-half), min(1, center+half)]
+    timings = lambda rows: distribution([r["measurement"]["service_seconds"] for r in rows
+                                         if "service_seconds" in r["measurement"]])
+    by_id = defaultdict(set)
+    for record in measured:
+        by_id[record["sample_id"]].add((record["status"], record["completion"], record["score"]))
+    return {"quality": {"unique_requests": count, "correct": correct,
+                         "accuracy": correct/count if count else None, "wilson95": interval},
+            "warmup_requests": len(records)-len(measured),
+            "warmup_failures": sum(r["phase"] == "warmup" and r["status"] != "success" for r in records),
+            "measured_requests": len(measured),
+            "requests_without_service_timing": sum("service_seconds" not in r["measurement"] for r in measured),
+            "failures": sum(r["status"] != "success" for r in measured),
+            "repeat_output_mismatches": sum(len(v) > 1 for v in by_id.values()),
+            "latency_seconds_all_outcomes": timings(measured),
+            "latency_seconds_successes": timings([r for r in measured if r["status"] == "success"]),
+            "per_repeat": {str(i): timings([r for r in measured if r["repeat"] == i])
+                           for i in sorted({r["repeat"] for r in measured})},
+            "max_sampled_request_rss_bytes": max((r["measurement"]["sampled_request_peak_rss_bytes"]
+                for r in measured if r["measurement"].get("sampled_request_peak_rss_bytes") is not None), default=None),
+            "energy_joules": None, "energy_unavailable_reason": "No calibrated CPU energy reader configured",
+            "instrumentation": next(iter(modes), None)}

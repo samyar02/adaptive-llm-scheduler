@@ -10,7 +10,7 @@ Track execution on the [GitHub board](https://github.com/users/samyar02/projects
 - [x] A2: Select dataset, quality metric, splits, and quality criterion (5). [Protocol](evaluation-protocol.md), configuration and tested scorer complete; teammate review pending. Calibration/model runs remain later tasks.
 - [x] A3: Implement backend contract and default inference (8). [Backend guide](backend.md), CPU checkpoint smoke, repeatability check and 12 passing tests complete; teammate review pending.
 - [x] A4: Implement reproducible offline experiment runner (5). [Runner guide](experiments.md), deterministic manifests, request journaling and failure tests complete; teammate review pending. Real dataset smoke deferred by the unchanged 6 GiB memory gate; rerun when resources permit.
-- [ ] A5: Implement profiling records and measurement instrumentation (5).
+- [x] A5: Implement profiling records and measurement instrumentation (5). [Profiling guide](profiling.md), CPU timing/RSS readers, diagnostic stage hooks, repeated-run aggregates and failure tests complete; teammate review pending. Actual model profile deferred by A1's memory admission gate; no model benchmark claimed.
 - [ ] A6: Validate baseline and publish teammate handoff (2).
 
 ## Second half — Arian-Akbari — 30 estimated points

@@ -12,16 +12,18 @@ manifest must already exist and match the pinned dataset checksum.
 3. Freeze the selected pair in `results/phase1-calibration/early-exit-calibration.json`.
    If `selected` is null, early exit is omitted from the suite.
 4. Run matched held-out profiles, including the selected exit if eligible:
-   `python -m adaptive_llm_scheduler.profiling --config configs/phase1-evaluation.json --suite --allow-evaluation --calibration results/phase1-calibration/early-exit-calibration.json`
+   `python -m adaptive_llm_scheduler.suite --config configs/phase1-evaluation.json --allow-evaluation --calibration results/phase1-calibration/early-exit-calibration.json`
 5. Install the optional plotting dependency, then build the report:
    `python -m pip install -r requirements/report.txt`
    `python -m adaptive_llm_scheduler.reporting results/phase1-suite`
 
 Use a fresh `output_dir` for retries. A nonzero suite exit means at least one
-configuration failed; inspect `suite.json` and each `profile.json`. Report
+configuration failed; inspect `suite.json`, each `run.json` and each
+`profile-summary.json`. Report
 generation rejects incomplete or unmatched profiles. Request latency excludes
 model preparation but includes token selection, exit checks, and fallback.
-Peak RSS includes preparation. Energy remains unavailable without a validated
+The A5 profiler samples request RSS and records process-lifetime peak RSS;
+the latter includes preparation. Energy remains unavailable without a validated
 CPU joule meter. FP6/INT4 references are FP32 execution after weight rounding.
 The report and raw measurements stay under ignored `results/`; publish only
 reviewed aggregate artifacts, with their environment and protocol identities.

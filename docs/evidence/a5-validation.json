@@ -1,0 +1,50 @@
+{
+  "task": "A5",
+  "scope": "instrumentation functional validation, not an LLM benchmark",
+  "os_memory_reader": {
+    "method": "Windows GetProcessMemoryInfo",
+    "positive_rss_observed": true
+  },
+  "actual_cpu_probe": {
+    "description": "sum(range(100000)); not model inference",
+    "elapsed_observed_nonnegative": true,
+    "memory_samples_observed": 2,
+    "memory_method": "Windows GetProcessMemoryInfo",
+    "validated_measurement_fields": [
+      "accelerator_synchronization",
+      "arrival_monotonic_ns",
+      "completion_monotonic_ns",
+      "deadline_monotonic_ns",
+      "decode_model_forward_seconds",
+      "energy_joules",
+      "energy_unavailable_reason",
+      "instrumentation",
+      "memory_errors",
+      "memory_method",
+      "memory_samples",
+      "prefill_model_forward_seconds",
+      "process_lifetime_peak_rss_bytes",
+      "sample_interval_seconds",
+      "sampled_request_peak_rss_bytes",
+      "service_seconds",
+      "stage_samples",
+      "stage_unavailable_reason",
+      "start_monotonic_ns"
+    ],
+    "energy_available": false
+  },
+  "model_profile_attempt": {
+    "status": "deferred",
+    "attempted": 0,
+    "admission_error": "Available memory 2300964864 bytes below required 6442450944 bytes",
+    "quality_result": null
+  },
+  "tests": {
+    "full_suite_run": 24,
+    "passed": 23,
+    "skipped": 1,
+    "skip_reason": "opt-in A3 real-model integration test"
+  },
+  "stage_hooks_validation": "tiny real Torch Linear module; prefill/decode classification and cleanup tested; not a model performance result",
+  "raw_artifacts_committed": false
+}

@@ -1,4 +1,4 @@
-"""Build the Phase 1 report from complete, matched evaluation profiles."""
+"""Build Phase 1 figures and report from complete shared-profiler output."""
 
 import argparse
 from collections import Counter
@@ -7,7 +7,8 @@ import math
 from pathlib import Path
 from statistics import mean, stdev
 
-from .profiling import percentile
+from .experiments import digest
+from .profiling import distribution
 
 
 def load_profiles(suite_dir):
@@ -16,7 +17,7 @@ def load_profiles(suite_dir):
     outcomes = suite["outcomes"]
     if (suite.get("status") != "completed" or not outcomes
             or [item["name"] for item in outcomes] != suite.get("expected_names")
-            or any(item["returncode"] != 0 for item in outcomes)):
+            or any(item["returncode"] != 0 or not item["complete"] for item in outcomes)):
         raise ValueError("Suite has missing or failed configurations")
     if len({item["name"] for item in outcomes}) != len(outcomes):
         raise ValueError("Suite has duplicate configuration names")
@@ -24,52 +25,65 @@ def load_profiles(suite_dir):
     reference = None
     for item in outcomes:
         directory = suite_dir / item["name"]
-        profile = json.loads((directory / "profile.json").read_text(encoding="utf-8"))
+        run = json.loads((directory / "run.json").read_text(encoding="utf-8"))
+        summary = json.loads((directory / "profile-summary.json").read_text(encoding="utf-8"))
         records = [json.loads(line) for line in
-                   (directory / "samples.jsonl").read_text(encoding="utf-8").splitlines()]
-        if (profile["status"] != "completed" or profile["failures"] != 0
-                or profile["config"]["subset"] != "evaluation"
-                or profile["config"]["configuration_name"] != item["name"]
-                or len(profile["requested_ids"]) != 256
-                or len(set(profile["requested_ids"])) != 256
-                or profile["timing_repetitions"] != 3):
+                   (directory / "requests.jsonl").read_text(encoding="utf-8").splitlines()]
+        ids = run["requested_ids"]
+        if (run["status"] != "completed" or not run["profiling"] or run["stage_timings"]
+                or run["config"]["subset"] != "evaluation"
+                or run["config"]["configuration_name"] != item["name"]
+                or len(ids) != 256 or len(set(ids)) != 256
+                or summary["run_status"] != "completed" or not summary["timing_complete"]
+                or not summary["quality"]["complete"] or summary["failures"] != 0
+                or summary["warmup_failures"] != 0
+                or summary["requests_without_service_timing"] != 0
+                or summary["repeat_output_mismatches"] != 0
+                or summary["instrumentation"] != "sampled_rss"):
             raise ValueError(f"Incomplete evaluation profile: {item['name']}")
-        identity = (profile["protocol_sha256"], profile["manifest_sha256"],
-                    tuple(profile["requested_ids"]), profile["timing_repetitions"])
+        identity = (digest(run["protocol"]), run["manifest_sha256"], tuple(ids))
         if reference is None:
             reference = identity
         elif identity != reference:
             raise ValueError("Profiles do not use the same protocol, manifest, and requests")
+        measured = [row for row in records if row["phase"] == "measurement"]
+        warmups = [row for row in records if row["phase"] == "warmup"]
         expected = Counter((repetition, sample_id)
-                           for repetition in range(3)
-                           for sample_id in profile["requested_ids"])
-        actual = Counter((row["repetition"], row["sample_id"]) for row in records)
-        if (actual != expected or any(row["status"] != "success" for row in records)
-                or any(("score" in row) != (row["repetition"] == 0) for row in records)
-                or profile["successful_timing_samples"] != len(records)
-                or profile["quality_denominator"] != 256):
+                           for repetition in range(3) for sample_id in ids)
+        actual = Counter((row["repeat"], row["sample_id"]) for row in measured)
+        if (actual != expected or len(warmups) != 8
+                or len(measured) != summary["measured_requests"]
+                or any(row["status"] != "success" for row in records)):
             raise ValueError(f"Missing or duplicate request samples: {item['name']}")
-        scores = [row["score"] for row in records if row["repetition"] == 0]
-        latencies = [row["latency_seconds"] for row in records]
+        requested = run["config"]["execution_options"]
+        latencies = []
+        for row in measured:
+            effective = row["effective_settings"]
+            if (row["requested_options"] != requested
+                    or any(effective.get(key) != value for key, value in requested.items())):
+                raise ValueError(f"Requested and effective settings differ: {item['name']}")
+            elapsed = row["measurement"]["service_seconds"]
+            if type(elapsed) not in (int, float) or not math.isfinite(elapsed) or elapsed < 0:
+                raise ValueError(f"Invalid request latency: {item['name']}")
+            latencies.append(elapsed)
+        scores = [row["score"] for row in measured if row["repeat"] == 0]
         if (any(type(score) is not int or score not in (0, 1) for score in scores)
-                or any(type(value) not in (int, float) or not math.isfinite(value)
-                       or value < 0 for value in latencies)
-                or profile["quality_correct"] != sum(scores)
-                or not math.isclose(profile["quality_accuracy"], mean(scores), abs_tol=1e-12)
-                or any(not math.isclose(profile["latency_seconds"][key], expected_value,
+                or sum(scores) != summary["quality"]["correct"]
+                or not math.isclose(mean(scores), summary["quality"]["accuracy"],
+                                    abs_tol=1e-12)):
+            raise ValueError(f"Quality summary differs from raw samples: {item['name']}")
+        calculated = distribution(latencies)
+        recorded = summary["latency_seconds_all_outcomes"]
+        if (recorded["count"] != calculated["count"]
+                or any(not math.isclose(recorded[key], calculated[key],
                                         rel_tol=1e-9, abs_tol=1e-12)
-                       for key, expected_value in {
-                           "mean": mean(latencies), "p50": percentile(latencies, 0.5),
-                           "p90": percentile(latencies, 0.9),
-                           "p95": percentile(latencies, 0.95),
-                           "p99": percentile(latencies, 0.99),
-                       }.items())):
-            raise ValueError(f"Profile summary differs from raw samples: {item['name']}")
-        if item["name"] == "fp32" and profile["requested_options"] != {
+                       for key in ("mean", "p50", "p90", "p95", "p99"))):
+            raise ValueError(f"Latency summary differs from raw samples: {item['name']}")
+        if item["name"] == "fp32" and requested != {
                 "precision": "float32", "attention_window": None,
                 "token_keep_ratio": 1.0, "exit_depth": None, "exit_threshold": None}:
-            raise ValueError("FP32 default baseline has nondefault options")
-        profiles.append((item["name"], profile, records))
+            raise ValueError("FP32 baseline has nondefault options")
+        profiles.append((item["name"], run, summary, measured))
     if profiles[0][0] != "fp32":
         raise ValueError("The FP32 default baseline must be first")
     return profiles
@@ -82,10 +96,11 @@ def render_report(suite_dir):
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
 
-    names = [name for name, _, _ in profiles]
-    accuracy = [profile["quality_accuracy"] for _, profile, _ in profiles]
-    means = [profile["latency_seconds"]["mean"] for _, profile, _ in profiles]
-    rss = [profile["peak_rss_bytes"] / 2**20 for _, profile, _ in profiles]
+    names = [name for name, _, _, _ in profiles]
+    accuracy = [summary["quality"]["accuracy"] for _, _, summary, _ in profiles]
+    means = [summary["latency_seconds_all_outcomes"]["mean"]
+             for _, _, summary, _ in profiles]
+    rss = [summary["max_sampled_request_rss_bytes"] for _, _, summary, _ in profiles]
     fig, axis = plt.subplots(figsize=(8, 5))
     axis.scatter(means, accuracy, color="black")
     for name, x, y in zip(names, means, accuracy):
@@ -97,53 +112,58 @@ def render_report(suite_dir):
     plt.close(fig)
 
     fig, axis = plt.subplots(figsize=(max(8, len(names)), 5))
-    axis.boxplot([[row["latency_seconds"] for row in rows]
-                  for _, _, rows in profiles], tick_labels=names, showfliers=False)
+    axis.boxplot([[row["measurement"]["service_seconds"] for row in rows]
+                  for _, _, _, rows in profiles], tick_labels=names, showfliers=False)
     axis.set(ylabel="Request latency (s)", title="Phase 1: matched request latency")
     axis.tick_params(axis="x", labelrotation=35)
     fig.tight_layout()
     fig.savefig(suite_dir / "latency-distribution.png", dpi=180)
     plt.close(fig)
 
-    fig, axis = plt.subplots(figsize=(max(8, len(names)), 5))
-    axis.bar(names, rss, color="0.45")
-    axis.set(ylabel="Peak process RSS (MiB)", title="Phase 1: peak memory by option")
-    axis.tick_params(axis="x", labelrotation=35)
-    fig.tight_layout()
-    fig.savefig(suite_dir / "peak-memory.png", dpi=180)
-    plt.close(fig)
+    if any(value is not None for value in rss):
+        fig, axis = plt.subplots(figsize=(max(8, len(names)), 5))
+        axis.bar([name for name, value in zip(names, rss) if value is not None],
+                 [value / 2**20 for value in rss if value is not None], color="0.45")
+        axis.set(ylabel="Max sampled request RSS (MiB)", title="Phase 1: memory by option")
+        axis.tick_params(axis="x", labelrotation=35)
+        fig.tight_layout()
+        fig.savefig(suite_dir / "request-memory.png", dpi=180)
+        plt.close(fig)
 
     baseline = accuracy[0]
     lines = ["# Phase 1 — static approximation profiles", "",
-             f"Protocol SHA-256: `{profiles[0][1]['protocol_sha256']}`.  "
-             f"Manifest SHA-256: `{profiles[0][1]['manifest_sha256']}`.",
-             "", "Quality is exact match on the first generated word over 256 held-out requests. "
-             "Each configuration uses the same requests, seeds, eight calibration warmups, "
-             "and three timing repetitions. Model preparation is excluded from request latency.",
-             "", "| Option | Accuracy | Drop vs FP32 | Mean (s) | p50 (s) | p90 (s) | p95 (s) | p99 (s) | "
-             "Repeat-mean SD (s) | Peak RSS (MiB) |",
+             f"Protocol SHA-256: `{digest(profiles[0][1]['protocol'])}`.  "
+             f"Manifest SHA-256: `{profiles[0][1]['manifest_sha256']}`.", "",
+             "Quality is exact match on the first generated word over 256 held-out requests. "
+             "Each option uses identical requests and seeds, eight calibration warmups, and "
+             "three timing repetitions. Model preparation is outside request latency.", "",
+             "| Option | Accuracy | Drop vs FP32 | Mean (s) | p50 (s) | p90 (s) | "
+             "p95 (s) | p99 (s) | Repeat-mean SD (s) | Max sampled RSS (MiB) |",
              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
-    for name, profile, records in profiles:
-        repeat_means = [mean(row["latency_seconds"] for row in records
-                             if row["repetition"] == repetition) for repetition in range(3)]
-        latency = profile["latency_seconds"]
-        lines.append(f"| {name} | {profile['quality_accuracy']:.4f} | "
-                     f"{baseline - profile['quality_accuracy']:+.4f} | "
+    for name, run, summary, rows in profiles:
+        repeat_means = [mean(row["measurement"]["service_seconds"] for row in rows
+                             if row["repeat"] == repetition) for repetition in range(3)]
+        latency = summary["latency_seconds_all_outcomes"]
+        memory = summary["max_sampled_request_rss_bytes"]
+        memory_text = f"{memory / 2**20:.1f}" if memory is not None else "unavailable"
+        lines.append(f"| {name} | {summary['quality']['accuracy']:.4f} | "
+                     f"{baseline - summary['quality']['accuracy']:+.4f} | "
                      f"{latency['mean']:.4f} | {latency['p50']:.4f} | "
                      f"{latency['p90']:.4f} | {latency['p95']:.4f} | "
                      f"{latency['p99']:.4f} | {stdev(repeat_means):.4f} | "
-                     f"{profile['peak_rss_bytes'] / 2**20:.1f} |")
+                     f"{memory_text} |")
     lines.extend(["", "![Quality and latency](quality-latency.png)", "",
-                  "![Latency distribution](latency-distribution.png)", "",
-                  "![Peak memory](peak-memory.png)", "",
-                  "## Measurement limits", "",
-                  "FP6 and INT4 are FP32 arithmetic with rounded decoder weights; "
+                  "![Latency distribution](latency-distribution.png)", ""])
+    if any(value is not None for value in rss):
+        lines.extend(["![Memory](request-memory.png)", ""])
+    lines.extend(["## Measurement limits", "",
+                  "FP6 and INT4 use FP32 arithmetic after decoder-weight rounding; "
                   "they are reference emulations, not native accelerated formats. "
-                  "Peak RSS is a process-wide high-water mark and includes preparation. "
+                  "RSS is sampled during each request, so a brief peak may be missed. "
                   "CPU energy is unavailable without a validated joule meter. "
                   "No arrival-rate or deadline results are claimed in Phase 1.", "",
-                  "Raw request measurements and complete environment snapshots are in each "
-                  "configuration directory. Recreate this report with "
+                  "Raw measurements, process-lifetime peak RSS and environment snapshots "
+                  "are in each option directory. Recreate this report with "
                   "`python -m adaptive_llm_scheduler.reporting <suite-directory>`.", ""])
     target = suite_dir / "phase1-report.md"
     target.write_text("\n".join(lines), encoding="utf-8")

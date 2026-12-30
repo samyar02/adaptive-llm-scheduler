@@ -6,7 +6,7 @@ The scheduler aims to preserve output quality while improving on-time completion
 
 ## Status
 
-The CPU FP32 baseline, quality scorer and offline experiment runner are implemented and tested. Deterministic dataset manifests have been prepared. Phase 1 approximation controls, matched profiling, and report generation are implemented with synthetic tests; selected-hardware option runs and the final report remain pending. The dataset smoke was deferred by the memory gate; no dataset benchmark results are claimed.
+The CPU FP32 baseline, quality scorer, offline runner and CPU profiling instrumentation are implemented and tested. Deterministic dataset manifests have been prepared. Phase 1 approximation controls, matched profiling and report generation have synthetic tests; selected-hardware option runs and the final report remain pending. Dataset and model-profiling runs were deferred by the memory gate; no dataset benchmark results are claimed.
 
 ## Development
 
@@ -27,6 +27,8 @@ The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English
 
 ## Repository map
 
+See the [A5 profiling guide](docs/profiling.md) for repeat/warmup handling, service/stage timing, peak-memory semantics, explicit energy unavailability and commands.
+
 - `AGENTS.md`: instructions for coding agents.
 - `docs/PLAN.md`: milestones and acceptance criteria.
 - `docs/ARCHITECTURE.md`: component boundaries and evaluation rules.
@@ -39,4 +41,4 @@ The [A2 evaluation protocol](docs/evaluation-protocol.md) selects pinned English
 
 Only **Phase 1** is active: model/dataset selection, quality definition, available approximation implementations, and per-option latency/quality measurements.
 
-Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), [ownership/workflow guide](docs/BOARD.md), and [Arian's handoff checklist](docs/TEAMMATE_HANDOFF.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is owned by Arian-Akbari. A1–A4 implementation deliverables are complete pending teammate review; A5 is next. The dataset smoke still needs a retry with adequate memory. Adaptive scheduling and workload-level evaluation belong to Phase 2.
+Use the [Phase 1 GitHub board](https://github.com/users/samyar02/projects/3), [requirements coverage](docs/REQUIREMENTS.md), [ownership/workflow guide](docs/BOARD.md), and [Arian's handoff checklist](docs/TEAMMATE_HANDOFF.md). Samyar02 owns the first half (30 estimated points); the second half (30 estimated points) is owned by Arian-Akbari. A1â€“A4 implementation deliverables are complete pending teammate review; A5 is next. The dataset smoke still needs a retry with adequate memory. Adaptive scheduling and workload-level evaluation belong to Phase 2.

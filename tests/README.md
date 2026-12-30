@@ -1,5 +1,7 @@
 # Tests
 
+`test_profiling.py` checks CPU timing/resource semantics, percentile calculations, repeat-independent quality counts, matched permutations, failed samples, diagnostic-hook cleanup and cooperative RSS stopping. Its real Torch hook test uses a tiny Linear module; this is instrumentation validation, not an LLM benchmark. Energy remains unavailable without calibrated instrumentation.
+
 `test_experiments.py` checks offline preparation, duplicates/exclusions, manifest/protocol validation, held-out opt-in, failure journaling, reference isolation and interrupted/deferred initialization using synthetic fixtures. These tests require no downloaded dataset or model.
 
 Run standard-library tests from the repository root after the editable install with `python -m unittest discover -s tests -v`. `test_evaluation.py` checks hand-verified exact-match scores, reference withholding, input validation, reproducible selection, duplicate handling and split isolation. It uses synthetic text and needs neither a model nor downloaded data.
