@@ -12,7 +12,19 @@
 
 ## ۲. backend و inference پایه با دستور اجرا
 
-A3 در حال تکمیل است. کد و دستور اجرای تأییدشده پس از اعتبارسنجی در این بخش ثبت می‌شود. آرین باید تغییرات تقریب را روی همان backend و رابط مشترک اعمال کند، نه یک pipeline مستقل با تنظیمات متفاوت.
+A3 پیاده‌سازی و روی همین CPU اعتبارسنجی شد؛ مرور آرین هنوز لازم است. کد در [backend.py](../src/adaptive_llm_scheduler/backend.py)، راهنمای رابط و تست‌ها در [backend.md](backend.md)، و نسخه‌های دقیق محیط در [backend-cpu-windows.lock.txt](../requirements/backend-cpu-windows.lock.txt) قرار دارند. دستور اجرا از ریشهٔ مخزن در PowerShell:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements/backend-cpu-windows.lock.txt -e .
+$env:HF_HUB_DOWNLOAD_TIMEOUT = '120'
+$env:HF_HUB_ETAG_TIMEOUT = '30'
+.\.venv\Scripts\python.exe -m adaptive_llm_scheduler --prompt "The capital of France is" --max-new-tokens 8
+```
+
+بار اول فایل‌های مدل دانلود می‌شوند؛ برای اجرای بعدی بدون شبکه، `--local-files-only` را اضافه کنید. اگر دانلود قطع شد، همان دستور را دوباره اجرا کنید تا از cache ادامه یابد. این prompt صرفاً یک smoke test ساختگی است و جای آزمایش کیفیت روی دیتاست را نمی‌گیرد.
+
+هر ۱۲ تست، از جمله تکرار خروجی مدل واقعی، پاس شدند. [شواهد اعتبارسنجی](evidence/a3-validation.json) بدون ذخیرهٔ خروجی خام در Git ثبت شده‌اند. رابط مشترک شامل `InferenceRequest` بدون پاسخ مرجع، `GenerationResult`، `capabilities` و `named_stages()` برای دسترسی به لایه‌ها، attention و MLP است. فقط baseline FP32 پشتیبانی می‌شود؛ درخواست روش‌های تقریب هنوز خطای صریح دارد و پیاده‌سازی آن‌ها متعلق به B است. آرین باید تغییرات تقریب را روی همین backend اعمال کند، نه یک pipeline مستقل با تنظیمات متفاوت.
 
 ## ۳. دیتاست و معیار کیفیت
 
@@ -40,7 +52,7 @@ A3 در حال تکمیل است. کد و دستور اجرای تأییدشده
 
 - [x] انتخاب مدل، revision، سخت‌افزار و ماتریس قابلیت‌ها در A1.
 - [x] تعریف دیتاست، معیار کیفیت و قرارداد calibration در A2.
-- [ ] inference پایه، رابط توسعه و دستور اجرای اعتبارسنجی‌شده در A3.
+- [x] inference پایه، رابط توسعه و دستور اجرای اعتبارسنجی‌شده در A3؛ مرور آرین باقی است.
 - [ ] manifest داده‌ها و runner تکرارپذیر در A4.
 - [ ] ابزار مشترک latency/منابع، schema و نمونهٔ نتیجهٔ واقعی در A5.
 - [ ] تأیید اجرای baseline و پذیرش تحویل توسط آرین در A6.

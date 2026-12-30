@@ -1,0 +1,98 @@
+{
+  "task": "A3",
+  "checked_on": "2026-12-30",
+  "scope": "functional CPU FP32 baseline smoke, not a dataset quality or latency benchmark",
+  "backend": {
+    "model_id": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "pinned_checkpoint_loaded": true,
+    "device": "cpu",
+    "dtype": "float32",
+    "attention": "eager",
+    "decoder_layers": 30,
+    "parameter_count": 134515008,
+    "torch": "2.9.1+cpu",
+    "transformers": "4.57.3",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "intra_op_threads": 4,
+    "inter_op_threads": 1,
+    "capabilities": [
+      {
+        "name": "float32",
+        "supported": true,
+        "implementation": "native",
+        "granularity": "full_model",
+        "reason": "A3 baseline"
+      },
+      {
+        "name": "fp16",
+        "supported": false,
+        "implementation": "native_dtype_not_implemented",
+        "granularity": "decoder_stage",
+        "reason": "B1 operator validation pending"
+      },
+      {
+        "name": "fp6",
+        "supported": false,
+        "implementation": "native_unavailable",
+        "granularity": "decoder_stage",
+        "reason": "No selected CPU FP6 kernel; B1 reference path pending"
+      },
+      {
+        "name": "int8",
+        "supported": false,
+        "implementation": "not_implemented",
+        "granularity": "decoder_stage",
+        "reason": "B1 quantized Linear adapter pending"
+      },
+      {
+        "name": "int4",
+        "supported": false,
+        "implementation": "not_implemented",
+        "granularity": "decoder_stage",
+        "reason": "B1 kernel/reference-path validation pending"
+      },
+      {
+        "name": "attention_window",
+        "supported": false,
+        "implementation": "not_implemented",
+        "granularity": "decoder_stage",
+        "reason": "B2 mask/KV adapter pending"
+      },
+      {
+        "name": "token_reduction",
+        "supported": false,
+        "implementation": "not_implemented",
+        "granularity": "decoder_stage",
+        "reason": "B3 selection adapter pending"
+      },
+      {
+        "name": "early_exit",
+        "supported": false,
+        "implementation": "not_implemented",
+        "granularity": "decoder_stage",
+        "reason": "B4 custom exit and quality validation pending"
+      }
+    ]
+  },
+  "checkpoint_bytes": 269060552,
+  "checkpoint_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+  "input_token_count": 5,
+  "generated_token_count": 8,
+  "generated_token_ids_sha256": "c6240c91bb61f12c34a4d4dacbacb76bcc3ca7845f5cebc164b58320c506e6aa",
+  "completion_nonempty": true,
+  "finish_reason": "length",
+  "dataset_used": false,
+  "raw_outputs_committed": false,
+  "pip_check": "passed",
+  "resolved_environment": "requirements/backend-cpu-windows.lock.txt",
+  "tests": {
+    "command": "RUN_MODEL_TESTS=1 python -m unittest discover -s tests -v",
+    "run": 12,
+    "passed": 12,
+    "skipped": 0,
+    "real_checkpoint_repeated_outputs_equal": true,
+    "network_used_for_final_tests": false
+  }
+}

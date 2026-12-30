@@ -1,4 +1,4 @@
-# A1-selected direct pins; not installed or jointly runtime-validated yet.
-# Python 3.11.9, Windows x86-64. A3 records resolved transitive dependencies.
+# A1-selected direct pins; A3 validated the default CPU FP32 path.
+# Exact resolved Windows CPU build/dependencies: backend-cpu-windows.lock.txt.
 torch==2.9.1
 transformers==4.57.3

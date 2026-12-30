@@ -1,6 +1,6 @@
 {
   "task": "A1",
-  "status": "source_audit_complete_runtime_validation_pending",
+  "status": "cpu_fp32_baseline_runtime_validated_approximations_pending",
   "checked_on": "2026-12-30",
   "model": {
     "id": "HuggingFaceTB/SmolLM2-135M",
@@ -40,6 +40,11 @@
     "token_reduction": "custom_input_selection_required",
     "quality_controlled_early_exit": "untrained_custom_exit_requires_quality_validation"
   },
-  "runtime_verified": false,
-  "notes": "Selection record, not an executable experiment configuration. A3 validates the stack; A2 defines data and quality; B1-B4 remain reserved."
+  "runtime_verified": true,
+  "notes": "A3 validated the default CPU FP32 path. Dataset experiments and resource admission remain A4/A5. B1-B4 approximation paths remain reserved and unimplemented.",
+  "runtime_validation": {
+    "scope": "full_depth_fp32_cpu_only",
+    "evidence": "docs/evidence/a3-validation.json",
+    "approximation_paths_verified": false
+  }
 }

@@ -2,6 +2,8 @@
 
 Status: research and selection complete, awaiting teammate review. Checked 2026-12-30. This is a source/documentation audit. No dependencies were installed, weights downloaded, model inference run, or approximation implemented. Runtime support must be verified in A3/B1–B4 before it is advertised as operational.
 
+Subsequent A3 update: the [CPU FP32 backend](backend.md) has now been implemented and functionally validated on the pinned checkpoint. This does not validate the approximation paths below; the original A1 source-audit evidence remains historical.
+
 ## Selection
 
 Use `HuggingFaceTB/SmolLM2-135M` at revision `93efa2f097d58c2a74874c7e644dbc9b0cee75a2`, including the tokenizer at that revision. Load safetensors with `trust_remote_code=False`. Select CPython 3.11.9, PyTorch 2.9.1 and Transformers 4.57.3, Windows x86-64 CPU eager execution. Published Python 3.11 Windows wheels were verified; joint runtime compatibility has not been tested. See [selection configuration](../configs/backend-selection.json), [direct dependency pins](../requirements/backend-cpu.txt), and [retrieved upstream evidence](evidence/a1-upstream.json).

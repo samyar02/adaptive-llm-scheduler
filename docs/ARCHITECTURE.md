@@ -1,6 +1,6 @@
 # Architecture and measurement decisions
 
-This document describes intended boundaries. The initial scaffold does not implement these components.
+The baseline inference backend and backend-independent quality scorer are implemented. The other components below describe intended boundaries for subsequent tasks.
 
 ## Components
 
@@ -28,10 +28,16 @@ Keep the full-depth/full-attention loader-default FP32 baseline distinct from BF
 
 Use pinned English LAMBADA with custom, disjoint 256-example calibration/evaluation subsets; this is not a full official benchmark score. See [evaluation protocol](evaluation-protocol.md) and [configuration](../configs/evaluation-protocol.json). Last-word reference extraction, first-generated-word exact-match scoring and content-hash subset selection are backend-independent in `evaluation.py`. References stay outside inference inputs. Frozen thresholds allow 0.02 absolute accuracy loss and require 0.95 baseline agreement for early-exit calibration. Actual exit calibration and model measurements are pending B4/B5.
 
+## A3 baseline backend
+
+`backend.py` provides the `InferenceBackend` protocol, explicit capability metadata, static execution options, prompt-only request and generated-result types, and a pinned CPU FP32 loader. `named_stages()` exposes actual decoder, attention, MLP, normalization and head modules for later adapters and instrumentation. Baseline inference uses eager attention, eval/inference mode, explicit masks, greedy decoding and a finite-logit check. Unsupported approximations raise rather than falling back. Scoring, timing, resource admission and scheduling remain outside this backend.
+
+The real pinned checkpoint ran on the selected CPU and passed repeated-output validation. All 12 tests passed with model tests enabled. See [backend instructions](backend.md), [validation evidence](evidence/a3-validation.json) and [teammate handoff](TEAMMATE_HANDOFF.md). A3 validates only the default FP32 path; A1's other feasibility classifications remain unimplemented/unverified. The selected RSS/available-memory budget is a future runner/profiler responsibility, not an OS-enforced backend limit.
+
 ## Open decisions
 
-- Runtime validation of the selected stack (A3), tokenizer-filtered dataset manifests and experiment execution (A4).
+- Tokenizer-filtered dataset manifests and experiment execution (A4).
 - Implementation and validation of approximation controls, including unsupported-path disposition (B1–B4).
-- Quality metric, threshold, and calibration procedure.
+- Empirical quality measurements and early-exit calibration for the A2 protocol (B4/B5).
 - Queueing, concurrency, admission, and cancellation behavior.
 - Measurement schema and energy instrumentation.
