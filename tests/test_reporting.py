@@ -1,8 +1,10 @@
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 from adaptive_llm_scheduler.profiling import aggregate
 from adaptive_llm_scheduler.reporting import load_profiles, render_report
@@ -18,18 +20,31 @@ class ReportingTests(unittest.TestCase):
                      "outcomes": [{"name": name, "returncode": 0, "complete": True}
                                   for name in names]}
             suite_path.write_text(json.dumps(suite))
+            configurations = root / "configurations"
+            configurations.mkdir()
             ids = [f"sample-{index}" for index in range(256)]
             protocol = json.loads(Path("configs/evaluation-protocol.json").read_text())
             default = {"precision": "float32", "attention_window": None,
                        "token_keep_ratio": 1.0, "exit_depth": None, "exit_threshold": None}
+            source = Path("src/adaptive_llm_scheduler")
+            source_hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                             for path in source.glob("*.py")}
             for name in names:
                 folder = root / name
                 folder.mkdir()
                 run = {"status": "completed", "profiling": True, "stage_timings": False,
+                       "backend": {"pinned_checkpoint_loaded": True,
+                                   "model_id": "HuggingFaceTB/SmolLM2-135M",
+                                   "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+                                   "device": "cpu", "python": "3.11.9", "torch": "2.9.1",
+                                   "transformers": "4.57.3"},
                        "config": {"subset": "evaluation", "configuration_name": name,
                                   "execution_options": default},
                        "protocol": protocol, "manifest_sha256": "manifest",
+                       "environment": {"source_sha256": source_hashes,
+                                       "platform": "Windows-11"},
                        "requested_ids": ids}
+                (configurations / f"{name}.json").write_text(json.dumps(run["config"]))
                 (folder / "run.json").write_text(json.dumps(run))
                 rows = []
                 for repetition in range(3):
@@ -54,6 +69,13 @@ class ReportingTests(unittest.TestCase):
             if importlib.util.find_spec("matplotlib") is not None:
                 self.assertTrue(render_report(root).exists())
                 self.assertEqual(len(list(root.glob("*.png"))), 3)
+                with ZipFile(root / "phase1-reproducibility.zip") as archive:
+                    saved = archive.read("fp32/requests.jsonl").decode()
+                    self.assertNotIn('"prompt"', saved)
+                    self.assertNotIn('"reference"', saved)
+                    extracted = root / "extracted"
+                    archive.extractall(extracted)
+                self.assertEqual(len(load_profiles(extracted)), 2)
             suite["status"] = "running"
             suite_path.write_text(json.dumps(suite))
             with self.assertRaisesRegex(ValueError, "missing or failed"):

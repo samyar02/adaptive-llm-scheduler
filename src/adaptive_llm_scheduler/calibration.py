@@ -28,6 +28,9 @@ def calibrate_early_exit(examples, backend, protocol):
             for request, example, baseline_word in zip(requests, examples, baseline_words):
                 try:
                     result = backend.generate(request, options)
+                    if (result.effective_settings.get("exit_depth") != depth
+                            or result.effective_settings.get("exit_threshold") != threshold):
+                        raise RuntimeError("Early-exit settings were not applied")
                 except Exception as error:
                     failures += 1
                     failure_types[type(error).__name__] += 1

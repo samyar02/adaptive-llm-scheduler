@@ -17,8 +17,12 @@ class CalibrationTests(unittest.TestCase):
             def generate(self, request, options=None):
                 if options is not None and request.prompt == examples[0].prompt:
                     raise RuntimeError("candidate failed")
+                settings = {"early_exit_metrics": {"early_steps": 1, "fallbacks": 0}}
+                if options is not None:
+                    settings.update(exit_depth=options.exit_depth,
+                                    exit_threshold=options.exit_threshold)
                 return GenerationResult(" wrong", 2, (1,), "length", request.seed,
-                                        {"early_exit_metrics": {"early_steps": 1, "fallbacks": 0}})
+                                        settings)
 
         result = calibrate_early_exit(examples, Backend(), protocol)
         self.assertIsNone(result["selected"])
@@ -34,8 +38,12 @@ class CalibrationTests(unittest.TestCase):
                 early = options is not None and options.exit_depth is not None
                 metrics = {"early_steps": int(early and options.exit_depth == 15),
                            "fallbacks": int(early and options.exit_depth == 10)}
+                settings = {"early_exit_metrics": metrics}
+                if options is not None:
+                    settings.update(exit_depth=options.exit_depth,
+                                    exit_threshold=options.exit_threshold)
                 return GenerationResult(" answer", 2, (1,), "length", request.seed,
-                                        {"early_exit_metrics": metrics})
+                                        settings)
 
         result = calibrate_early_exit(examples, Backend(), protocol)
         self.assertEqual(result["selected"], {"exit_depth": 15, "exit_threshold": 0.8})

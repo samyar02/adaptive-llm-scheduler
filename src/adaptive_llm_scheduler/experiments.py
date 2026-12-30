@@ -269,6 +269,8 @@ def main():
     config, protocol, backend_config, options = load_config(args.config)
     if args.stages and args.action != "profile":
         parser.error("--stages requires profile")
+    if args.stages and (options.attention_window is not None or options.exit_depth is not None):
+        parser.error("Stage hooks cannot classify manual attention-window or early-exit paths")
     if args.action != "prepare" and config["subset"] == "evaluation" and not args.allow_evaluation:
         parser.error("Held-out evaluation requires explicit --allow-evaluation after freezing settings")
     from transformers import AutoTokenizer

@@ -167,6 +167,7 @@ class TorchCPUBackend:
         self.config = config
         self._checkpoint_loaded = False
         self._precision = precision
+        self._original_parameter_count = sum(p.numel() for p in model.parameters())
         from .precision import prepare_precision
         self._precision_details = prepare_precision(self._model, precision)
 
@@ -204,7 +205,6 @@ class TorchCPUBackend:
     def capabilities(self) -> tuple[Capability, ...]:
         import torch
         int8_available = bool({"x86", "fbgemm"} & set(torch.backends.quantized.supported_engines))
-        unavailable = []
         precision = (
             Capability("float32", True, "native", "full_model", "A3 baseline"),
             Capability("float16", True, "native_dtype", "full_model", "CPU operator support must be checked at runtime"),
@@ -222,9 +222,6 @@ class TorchCPUBackend:
                        "Window measured in tokens; prefill remains dense"),
             Capability("early_exit", True, "intermediate_head_with_fallback", "decoder_depth",
                        "Requires calibration; confidence is not a quality guarantee"),
-        ) + tuple(
-            Capability(name, False, status, "decoder_stage", reason)
-            for name, status, reason in unavailable
         )
 
     def named_stages(self) -> Mapping[str, Any]:
@@ -246,7 +243,7 @@ class TorchCPUBackend:
             "precision": self._precision, "precision_details": self._precision_details,
             "attention": "eager",
             "decoder_layers": len(self._model.model.layers),
-            "parameter_count": sum(p.numel() for p in self._model.parameters()),
+            "parameter_count": self._original_parameter_count,
             "torch": torch.__version__, "transformers": version("transformers"),
             "python": platform.python_version(), "platform": platform.platform(),
             "intra_op_threads": torch.get_num_threads(),

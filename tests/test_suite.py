@@ -22,7 +22,9 @@ class SuiteTests(unittest.TestCase):
                 selected = json.loads(Path(command[command.index("--config") + 1]).read_text())
                 folder = Path(selected["output_dir"])
                 folder.mkdir()
-                (folder / "run.json").write_text(json.dumps({"status": "completed"}))
+                (folder / "run.json").write_text(json.dumps({
+                    "status": "completed", "backend": {"pinned_checkpoint_loaded": True},
+                    "environment": {"platform": "Windows-11"}}))
                 (folder / "profile-summary.json").write_text(json.dumps({
                     "run_status": "completed", "quality": {"complete": True},
                     "timing_complete": True, "failures": 0, "warmup_failures": 0,

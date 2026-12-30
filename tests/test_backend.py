@@ -167,8 +167,10 @@ class TinyModelTests(unittest.TestCase):
         for precision in precisions:
             torch.manual_seed(42)
             model = LlamaForCausalLM(config)
+            original_parameters = sum(parameter.numel() for parameter in model.parameters())
             backend = TorchCPUBackend(model, self.backend._tokenizer,
                                       BackendConfig(max_input_tokens=8), precision=precision)
+            self.assertEqual(backend.describe()["parameter_count"], original_parameters)
             result = backend.generate(InferenceRequest("one two", 2),
                                       ExecutionOptions(precision=precision))
             self.assertEqual(result.effective_settings["precision"], precision)

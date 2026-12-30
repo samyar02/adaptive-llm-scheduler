@@ -60,6 +60,8 @@ def run_suite(config_path, *, allow_evaluation=False, calibration_path=None):
             summary = json.loads(summary_path.read_text(encoding="utf-8"))
             status = run["status"]
             complete = (status == "completed" and summary["run_status"] == "completed"
+                        and run["backend"]["pinned_checkpoint_loaded"] is True
+                        and run["environment"]["platform"].startswith("Windows")
                         and summary["quality"]["complete"] and summary["timing_complete"]
                         and summary["failures"] == 0 and summary["warmup_failures"] == 0
                         and summary["requests_without_service_timing"] == 0

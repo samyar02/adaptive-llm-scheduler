@@ -2,10 +2,12 @@
 
 import argparse
 from collections import Counter
+import hashlib
 import json
 import math
 from pathlib import Path
 from statistics import mean, stdev
+from zipfile import ZipFile, ZIP_DEFLATED
 
 from .experiments import digest
 from .profiling import distribution
@@ -31,17 +33,28 @@ def load_profiles(suite_dir):
                    (directory / "requests.jsonl").read_text(encoding="utf-8").splitlines()]
         ids = run["requested_ids"]
         if (run["status"] != "completed" or not run["profiling"] or run["stage_timings"]
+                or run["backend"]["pinned_checkpoint_loaded"] is not True
+                or run["backend"]["model_id"] != "HuggingFaceTB/SmolLM2-135M"
+                or run["backend"]["revision"] !=
+                "93efa2f097d58c2a74874c7e644dbc9b0cee75a2"
+                or run["backend"]["device"] != "cpu"
+                or run["backend"]["python"] != "3.11.9"
+                or run["backend"]["torch"].split("+")[0] != "2.9.1"
+                or run["backend"]["transformers"] != "4.57.3"
+                or not run["environment"]["platform"].startswith("Windows")
                 or run["config"]["subset"] != "evaluation"
                 or run["config"]["configuration_name"] != item["name"]
                 or len(ids) != 256 or len(set(ids)) != 256
                 or summary["run_status"] != "completed" or not summary["timing_complete"]
                 or not summary["quality"]["complete"] or summary["failures"] != 0
                 or summary["warmup_failures"] != 0
+                or summary["warmup_requests"] != 8
                 or summary["requests_without_service_timing"] != 0
                 or summary["repeat_output_mismatches"] != 0
                 or summary["instrumentation"] != "sampled_rss"):
             raise ValueError(f"Incomplete evaluation profile: {item['name']}")
-        identity = (digest(run["protocol"]), run["manifest_sha256"], tuple(ids))
+        identity = (digest(run["protocol"]), run["manifest_sha256"], tuple(ids),
+                    digest(run["environment"]["source_sha256"]))
         if reference is None:
             reference = identity
         elif identity != reference:
@@ -92,6 +105,12 @@ def load_profiles(suite_dir):
 def render_report(suite_dir):
     profiles = load_profiles(suite_dir)
     suite_dir = Path(suite_dir)
+    root = Path(__file__).resolve().parents[2]
+    source = root / "src/adaptive_llm_scheduler"
+    current_hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                      for path in source.glob("*.py")}
+    if current_hashes != profiles[0][1]["environment"]["source_sha256"]:
+        raise ValueError("Current source differs from the profiled source")
     import matplotlib
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
@@ -167,6 +186,41 @@ def render_report(suite_dir):
                   "`python -m adaptive_llm_scheduler.reporting <suite-directory>`.", ""])
     target = suite_dir / "phase1-report.md"
     target.write_text("\n".join(lines), encoding="utf-8")
+    bundle = suite_dir / "phase1-reproducibility.zip"
+    with ZipFile(bundle, "w", compression=ZIP_DEFLATED) as archive:
+        for name in ("suite.json", "phase1-report.md", "quality-latency.png",
+                     "latency-distribution.png"):
+            archive.write(suite_dir / name, name)
+        if (suite_dir / "request-memory.png").exists():
+            archive.write(suite_dir / "request-memory.png", "request-memory.png")
+        for name in ("backend-selection.json", "evaluation-protocol.json",
+                     "phase1-options.json"):
+            archive.write(root / "configs" / name, "configs/" + name)
+        for name in ("backend-cpu-windows.lock.txt", "report.txt"):
+            archive.write(root / "requirements" / name, "requirements/" + name)
+        archive.write(root / "pyproject.toml", "pyproject.toml")
+        archive.write(root / "docs/phase1-b.md", "docs/phase1-b.md")
+        for path in sorted(source.glob("*.py")):
+            archive.write(path, f"src/adaptive_llm_scheduler/{path.name}")
+        for name, _, _, _ in profiles:
+            directory = suite_dir / name
+            for filename in ("run.json", "profile-summary.json"):
+                archive.write(directory / filename, f"{name}/{filename}")
+            records = [json.loads(line) for line in
+                       (directory / "requests.jsonl").read_text(encoding="utf-8").splitlines()]
+            safe = []
+            for row in records:
+                record = {key: row[key] for key in ("phase", "repeat", "sample_id", "status")}
+                if row["phase"] == "measurement":
+                    record.update(score=row["score"],
+                                  requested_options=row["requested_options"],
+                                  effective_settings=row["effective_settings"],
+                                  measurement={"service_seconds":
+                                               row["measurement"]["service_seconds"]})
+                safe.append(json.dumps(record, ensure_ascii=True))
+            archive.writestr(f"{name}/requests.jsonl", "\n".join(safe) + "\n")
+            archive.write(suite_dir / "configurations" / f"{name}.json",
+                          f"configurations/{name}.json")
     return target
 
 

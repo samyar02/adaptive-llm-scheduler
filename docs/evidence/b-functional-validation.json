@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-30",
+  "scope": "Exploratory one-token functional checks on Mac; not selected-Windows-CPU quality or latency evidence",
+  "model": {
+    "id": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2"
+  },
+  "dataset": {
+    "sha256": "4aa8d02cd17c719165fc8a7887fddd641f43fcafa4b1c806ca8abc31fabdb226",
+    "source_rows": 5153,
+    "unique_eligible": 5151,
+    "duplicates": 2,
+    "manifest_preparation": "passed"
+  },
+  "runtime": {
+    "python": "3.11.7",
+    "torch": "2.7.0",
+    "transformers": "4.57.3",
+    "platform": "macOS-26.5-arm64-arm-64bit"
+  },
+  "checks": {
+    "fp32": "generated one token from pinned checkpoint",
+    "fp16": "generated one token with full-model FP16 cast",
+    "fp6_reference": "generated one token with emulated E3M2 decoder weights",
+    "int4_reference": "generated one token with emulated groupwise INT4 decoder weights",
+    "attention_window_4": "generated one token with configured sliding window",
+    "token_keep_ratio_0_5": "processed three of five input tokens",
+    "early_exit_depth_10_threshold_0_8": "confidence check failed; full-depth cache fallback produced the FP32 token",
+    "int8": "not run: local Torch exposes qnnpack and none, without required x86/fbgemm dynamic engine"
+  },
+  "limitations": [
+    "One-token functional checks do not establish quality, latency, energy, or memory tradeoffs.",
+    "Selected target is Windows x64 with Python 3.11.9 and Torch 2.9.1; those conditions were not tested here."
+  ]
+}

@@ -22,8 +22,13 @@ configuration failed; inspect `suite.json`, each `run.json` and each
 `profile-summary.json`. Report
 generation rejects incomplete or unmatched profiles. Request latency excludes
 model preparation but includes token selection, exit checks, and fallback.
+Diagnostic `--stages` hooks are for the standard forward path; manual window
+and early-exit paths use only service-level timing.
 The A5 profiler samples request RSS and records process-lifetime peak RSS;
 the latter includes preparation. Energy remains unavailable without a validated
 CPU joule meter. FP6/INT4 references are FP32 execution after weight rounding.
 The report and raw measurements stay under ignored `results/`; publish only
 reviewed aggregate artifacts, with their environment and protocol identities.
+`phase1-reproducibility.zip` contains the report, figures, configurations,
+environment summaries, and timing/score records with prompt and reference text
+removed. Extract it and rerun the reporting command to recreate the figures.
