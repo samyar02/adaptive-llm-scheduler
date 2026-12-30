@@ -36,14 +36,22 @@ The real pinned checkpoint ran on the selected CPU and passed repeated-output va
 
 ## A4 experiment runner
 
-`experiments.py` implements offline preparation and a single static-configuration pass. It verifies the pinned dataset checksum and frozen A2 protocol, reconstructs manifests before runs, blocks accidental held-out execution, and journals outputs/failures while keeping references outside backend requests. Run snapshots include seeds, effective backend, dependency/hardware metadata, Git/source identity and manifest digest. Resource admission checks A1's 6 GiB available-memory threshold; the actual smoke attempt was deferred and is not a completed benchmark. See [runner guide](experiments.md). Profiling/peak-RSS instrumentation remains A5; approximation and scheduling remain deferred.
+`experiments.py` implements offline preparation and a single static-configuration pass. It verifies the pinned dataset checksum and frozen A2 protocol, reconstructs manifests before runs, blocks accidental held-out execution, and journals outputs/failures while keeping references outside backend requests. Run snapshots include seeds, effective backend, dependency/hardware metadata, Git/source identity and manifest digest. Resource admission checks A1's 6 GiB available-memory threshold; the actual smoke attempt was deferred and is not a completed benchmark. See [runner guide](experiments.md).
+
+## A5 CPU profiling
+
+A5 provides [CPU profiling](profiling.md): monotonic service timings, optional diagnostic model/layer hooks, sampled current and lifetime-peak RSS, matched warmups/repetitions, quality and percentile aggregates. CPU-only profiling rejects other devices rather than timing unsynchronized accelerators. Energy is explicitly unavailable without validated instrumentation. The RSS budget is cooperatively checked after requests, not an OS cap. The real model profile remains deferred by the unchanged admission gate; implementation tests are not LLM benchmark results.
+
+## B1–B6 Phase 1 implementation
+
+`backend.py` now prepares one resident precision configuration before inference. FP16 casts the full model; INT8 dynamically quantizes decoder Linear modules with an x86/fbgemm engine; FP6 E3M2 and symmetric groupwise INT4 round decoder Linear weights and dequantize them to FP32. The latter two are numerical reference implementations: they have no packed-weight memory reduction or native arithmetic speedup. The attention-window path masks every decoder layer and evicts older KV entries; token reduction keeps the latest prompt tokens before prefill and reindexes positions contiguously. These controls are static per run.
+
+The early-exit path evaluates the shared head after adjacent decoder depths; a failed confidence test rebuilds full-depth cache for the actual emitted prefix. Calibration uses only the calibration split and rejects candidates with failures. The selected depth and threshold, if any, are tied to protocol and manifest hashes before evaluation. `suite.py` runs every static option through A5's shared `experiments profile` path, including its request timing, RSS sampling, and explicit energy unavailability. A completed suite is required before `reporting.py` can generate a Phase 1 report and figures. Actual selected-hardware approximation profiles and report remain pending; local synthetic tests do not establish quality or speed.
 
 ## Open decisions
 
-A5 now provides [CPU profiling](profiling.md): monotonic service timings, optional diagnostic model/layer hooks, sampled current and lifetime-peak RSS, matched warmups/repetitions, quality and percentile aggregates. CPU-only profiling rejects other devices rather than timing unsynchronized accelerators. Energy is explicitly unavailable without validated instrumentation. The RSS budget is cooperatively checked after requests, not an OS cap. The real model profile remains deferred by the unchanged admission gate; implementation tests are not LLM benchmark results.
-
 - Retry the dataset smoke with adequate available RAM; full baseline validation remains A6.
-- Implementation and validation of approximation controls, including unsupported-path disposition (B1–B4).
+- Selected-hardware validation of approximation controls and unsupported-path disposition (B1–B4).
 - Empirical quality measurements and early-exit calibration for the A2 protocol (B4/B5).
 - Queueing, concurrency, admission, and cancellation behavior.
-- Measurement schema and energy instrumentation.
+- Validated CPU energy instrumentation, if available on the selected hardware.

@@ -261,7 +261,7 @@ def execute(config, protocol, options, manifest, examples, backend_factory, *,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["prepare", "run", "profile"])
+    parser.add_argument("action", choices=["prepare", "run", "profile", "calibrate"])
     parser.add_argument("--config", required=True)
     parser.add_argument("--allow-evaluation", action="store_true")
     parser.add_argument("--stages", action="store_true", help="Diagnostic hooks; not comparable with service-only runs")
@@ -269,6 +269,8 @@ def main():
     config, protocol, backend_config, options = load_config(args.config)
     if args.stages and args.action != "profile":
         parser.error("--stages requires profile")
+    if args.stages and (options.attention_window is not None or options.exit_depth is not None):
+        parser.error("Stage hooks cannot classify manual attention-window or early-exit paths")
     if args.action != "prepare" and config["subset"] == "evaluation" and not args.allow_evaluation:
         parser.error("Held-out evaluation requires explicit --allow-evaluation after freezing settings")
     from transformers import AutoTokenizer
@@ -295,7 +297,25 @@ def main():
         required = admission["minimum_available_system_memory_bytes"]
         if available < required:
             raise RunDeferred(f"Available memory {available} bytes below required {required} bytes")
-        return TorchCPUBackend.load(backend_config, local_files_only=True)
+        return TorchCPUBackend.load(backend_config, local_files_only=True,
+                                    precision=options.precision)
+    if args.action == "calibrate":
+        if config["subset"] != "calibration" or options != ExecutionOptions():
+            raise ValueError("Calibration requires the full calibration split and FP32 baseline")
+        from .calibration import calibrate_early_exit
+        backend = load_admitted()
+        result = calibrate_early_exit(examples, backend, protocol)
+        result["protocol_sha256"] = digest(protocol)
+        result["manifest_sha256"] = digest(manifest)
+        result["calibration_ids"] = [example.sample_id for example in examples]
+        result["backend"] = backend.describe()
+        result["environment"] = environment()
+        output = Path(config["output_dir"])
+        output.mkdir(parents=True, exist_ok=False)
+        write_json(output / "early-exit-calibration.json", result)
+        print(json.dumps({"selected": result["selected"],
+                          "baseline_accuracy": result["baseline_accuracy"]}))
+        return
     run = execute(config, protocol, options, manifest, examples, load_admitted,
                   profile=args.action == "profile", stage_timings=args.stages,
                   warmups=groups["calibration"][:protocol["measurement"]["warmup_requests_from_calibration"]])

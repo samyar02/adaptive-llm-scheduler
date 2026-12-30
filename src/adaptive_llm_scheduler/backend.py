@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass
 from importlib.metadata import version
 import json
+import math
 from pathlib import Path
 import platform
 import random
@@ -24,13 +25,28 @@ class ExecutionOptions:
     attention_window: int | None = None
     token_keep_ratio: float = 1.0
     exit_depth: int | None = None
+    exit_threshold: float | None = None
 
     def validate(self) -> None:
-        if self != ExecutionOptions():
-            raise UnsupportedConfiguration(
-                "A3 supports only FP32, full attention, all input tokens and full depth. "
-                "Approximation controls belong to B1-B4."
-            )
+        if self.precision not in {"float32", "float16", "fp6", "int8", "int4"}:
+            raise UnsupportedConfiguration(f"Unknown precision: {self.precision}")
+        if (type(self.token_keep_ratio) not in (int, float)
+                or not math.isfinite(self.token_keep_ratio)
+                or not 0 < self.token_keep_ratio <= 1):
+            raise ValueError("token_keep_ratio must be in (0, 1]")
+        if self.attention_window is not None and (
+                type(self.attention_window) is not int or self.attention_window < 2):
+            raise ValueError("attention_window must be an integer of at least 2 tokens")
+        if self.exit_depth is None:
+            if self.exit_threshold is not None:
+                raise ValueError("exit_threshold requires exit_depth")
+        elif (type(self.exit_depth) is not int or self.exit_depth not in {10, 15, 20, 25}
+              or type(self.exit_threshold) not in (int, float)
+              or not math.isfinite(self.exit_threshold)
+              or self.exit_threshold not in {0.80, 0.90, 0.95, 0.99}):
+            raise ValueError("Use an A2 exit depth and threshold")
+        if self.exit_depth is not None and self.attention_window is not None:
+            raise UnsupportedConfiguration("Early exit and sliding window cannot be combined")
 
 
 @dataclass(frozen=True)
@@ -136,7 +152,8 @@ class TorchCPUBackend:
     Dataset references, scoring, timing and scheduling do not enter this backend.
     """
 
-    def __init__(self, model: Any, tokenizer: Any, config: BackendConfig):
+    def __init__(self, model: Any, tokenizer: Any, config: BackendConfig, *,
+                 precision: str = "float32"):
         import torch
         if model.config.model_type != "llama":
             raise UnsupportedConfiguration("Expected Llama decoder architecture")
@@ -149,11 +166,16 @@ class TorchCPUBackend:
         self._tokenizer = tokenizer
         self.config = config
         self._checkpoint_loaded = False
+        self._precision = precision
+        self._original_parameter_count = sum(p.numel() for p in model.parameters())
+        from .precision import prepare_precision
+        self._precision_details = prepare_precision(self._model, precision)
 
     @classmethod
     def load(cls, config: BackendConfig | None = None, *,
              cache_dir: str | Path = "models/huggingface",
-             local_files_only: bool = False) -> "TorchCPUBackend":
+             local_files_only: bool = False,
+             precision: str = "float32") -> "TorchCPUBackend":
         config = config or BackendConfig()
         for package, expected in [("torch", "2.9.1"), ("transformers", "4.57.3")]:
             if version(package).split("+")[0] != expected:
@@ -175,24 +197,31 @@ class TorchCPUBackend:
         ).to("cpu")
         if len(model.model.layers) != 30:
             raise UnsupportedConfiguration("Pinned model must have 30 decoder layers")
-        backend = cls(model, tokenizer, config)
+        backend = cls(model, tokenizer, config, precision=precision)
         backend._checkpoint_loaded = True
         return backend
 
     @property
     def capabilities(self) -> tuple[Capability, ...]:
-        unavailable = [
-            ("fp16", "native_dtype_not_implemented", "B1 operator validation pending"),
-            ("fp6", "native_unavailable", "No selected CPU FP6 kernel; B1 reference path pending"),
-            ("int8", "not_implemented", "B1 quantized Linear adapter pending"),
-            ("int4", "not_implemented", "B1 kernel/reference-path validation pending"),
-            ("attention_window", "not_implemented", "B2 mask/KV adapter pending"),
-            ("token_reduction", "not_implemented", "B3 selection adapter pending"),
-            ("early_exit", "not_implemented", "B4 custom exit and quality validation pending"),
-        ]
-        return (Capability("float32", True, "native", "full_model", "A3 baseline"),) + tuple(
-            Capability(name, False, status, "decoder_stage", reason)
-            for name, status, reason in unavailable
+        import torch
+        int8_available = bool({"x86", "fbgemm"} & set(torch.backends.quantized.supported_engines))
+        precision = (
+            Capability("float32", True, "native", "full_model", "A3 baseline"),
+            Capability("float16", True, "native_dtype", "full_model", "CPU operator support must be checked at runtime"),
+            Capability("fp6", True, "emulated_e3m2_weights", "decoder_linear_weights", "FP32 arithmetic; no native FP6 kernel"),
+            Capability("int8", int8_available, "native_dynamic_linear" if int8_available else
+                       "unsupported_engine", "decoder_linear_modules",
+                       "Floating embeddings and output head" if int8_available else
+                       "No x86 or fbgemm dynamic quantization engine"),
+            Capability("int4", True, "emulated_symmetric_weights", "decoder_linear_weights", "FP32 arithmetic; no packed INT4 kernel"),
+        )
+        return precision + (
+            Capability("token_reduction", True, "suffix_selection", "input_before_prefill",
+                       "Retains latest context and final task token"),
+            Capability("attention_window", True, "eager_sliding_cache", "all_decoder_layers",
+                       "Window measured in tokens; prefill remains dense"),
+            Capability("early_exit", True, "intermediate_head_with_fallback", "decoder_depth",
+                       "Requires calibration; confidence is not a quality guarantee"),
         )
 
     def named_stages(self) -> Mapping[str, Any]:
@@ -210,9 +239,11 @@ class TorchCPUBackend:
         return {
             "model_id": self.config.model_id, "revision": self.config.revision,
             "pinned_checkpoint_loaded": self._checkpoint_loaded,
-            "device": "cpu", "dtype": "float32", "attention": "eager",
+            "device": "cpu", "dtype": self._precision_details["effective_dtype"],
+            "precision": self._precision, "precision_details": self._precision_details,
+            "attention": "eager",
             "decoder_layers": len(self._model.model.layers),
-            "parameter_count": sum(p.numel() for p in self._model.parameters()),
+            "parameter_count": self._original_parameter_count,
             "torch": torch.__version__, "transformers": version("transformers"),
             "python": platform.python_version(), "platform": platform.platform(),
             "intra_op_threads": torch.get_num_threads(),
@@ -223,6 +254,10 @@ class TorchCPUBackend:
     def generate(self, request: InferenceRequest,
                  options: ExecutionOptions = ExecutionOptions()) -> GenerationResult:
         options.validate()
+        if options.precision != self._precision:
+            raise UnsupportedConfiguration(
+                f"Backend prepared for {self._precision}; requested {options.precision}"
+            )
         if request.max_new_tokens > self.config.max_new_tokens:
             raise ValueError("Requested output exceeds configured token envelope")
         import torch
@@ -231,9 +266,13 @@ class TorchCPUBackend:
                                   add_special_tokens=False, return_attention_mask=True)
         input_ids = encoded["input_ids"].to("cpu")
         attention_mask = encoded["attention_mask"].to("cpu")
-        count = input_ids.shape[1]
-        if input_ids.shape[0] != 1 or not 1 <= count <= self.config.max_input_tokens:
+        original_count = input_ids.shape[1]
+        if input_ids.shape[0] != 1 or not 1 <= original_count <= self.config.max_input_tokens:
             raise ValueError("Prompt outside batch-one/input-token envelope; no truncation")
+        count = max(1, math.ceil(original_count * options.token_keep_ratio))
+        if count < original_count:
+            input_ids = input_ids[:, -count:]
+            attention_mask = attention_mask[:, -count:]
         torch.manual_seed(request.seed)
         random.seed(request.seed)
         # Greedy inference has no sampling; still seed NumPy if installed.
@@ -248,16 +287,31 @@ class TorchCPUBackend:
             max_new_tokens=request.max_new_tokens, eos_token_id=0, pad_token_id=0,
             bos_token_id=self._model.config.bos_token_id,
         )
-        with torch.inference_mode():
-            sequence = self._model.generate(
-                input_ids=input_ids, attention_mask=attention_mask,
-                generation_config=generation,
-                logits_processor=LogitsProcessorList([_FiniteScores(torch)]),
+        max_cached = None
+        exit_metrics = None
+        if options.exit_depth is not None:
+            from .early_exit import generate_with_early_exit
+            ids, exit_metrics = generate_with_early_exit(
+                self._model, input_ids, attention_mask, request.max_new_tokens,
+                options.exit_depth, options.exit_threshold,
             )
-        if (sequence.ndim != 2 or sequence.shape[0] != 1
-                or not torch.equal(sequence[:, :count], input_ids)):
-            raise RuntimeError("Generation returned an invalid prompt prefix/shape")
-        ids = tuple(sequence[0, count:].tolist())
+        elif options.attention_window is None:
+            with torch.inference_mode():
+                sequence = self._model.generate(
+                    input_ids=input_ids, attention_mask=attention_mask,
+                    generation_config=generation,
+                    logits_processor=LogitsProcessorList([_FiniteScores(torch)]),
+                )
+            if (sequence.ndim != 2 or sequence.shape[0] != 1
+                    or not torch.equal(sequence[:, :count], input_ids)):
+                raise RuntimeError("Generation returned an invalid prompt prefix/shape")
+            ids = tuple(sequence[0, count:].tolist())
+        else:
+            from .window import generate_windowed
+            ids, max_cached = generate_windowed(
+                self._model, input_ids, attention_mask, request.max_new_tokens,
+                options.attention_window,
+            )
         if not 1 <= len(ids) <= request.max_new_tokens:
             raise RuntimeError("Generation returned an invalid output length")
         if ids[-1] != 0 and len(ids) != request.max_new_tokens:
@@ -267,6 +321,14 @@ class TorchCPUBackend:
         )
         settings = MappingProxyType({
             **asdict(options), "device": "cpu", "attention": "eager",
+            "precision_details": self._precision_details,
+            "original_input_token_count": original_count,
+            "processed_input_token_count": count,
+            "token_selection": "latest_suffix_before_prefill",
+            "position_policy": "contiguous_reindex_after_selection",
+            "attention_window_unit": "tokens" if options.attention_window is not None else None,
+            "max_cached_kv_tokens": max_cached,
+            "early_exit_metrics": exit_metrics,
             "model_id": self.config.model_id, "revision": self.config.revision,
             "do_sample": False, "num_beams": 1, "use_cache": True,
             "max_new_tokens": request.max_new_tokens, "finite_logits_check": True,

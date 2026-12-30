@@ -1,0 +1,186 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.2cm,right=2.2cm]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\usepackage[hidelinks]{hyperref}
+% Compatibility with the locally installed bidi array patch.
+\providecommand\UseMathForPositioningText{}
+\makeatletter
+\providecommand\@kernel@tabular@init{}
+\makeatother
+
+\setdefaultlanguage{persian}
+\setotherlanguage{english}
+\defaultfontfeatures{Script=Arabic, Language=Farsi}
+\setmainfont[
+  Path=fonts/, Extension=.ttf,
+  UprightFont=*-Regular, BoldFont=*-Bold, Scale=1.0
+]{Vazirmatn}
+\newfontfamily\englishfont[
+  Script=Latin,
+  Path=fonts/, Extension=.ttf,
+  UprightFont=*-Regular, BoldFont=*-Bold, Scale=0.96
+]{Vazirmatn}
+\setstretch{1.18}
+\setlength{\parskip}{0.30em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\pagestyle{plain}
+\setlength{\abovedisplayskip}{8pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{8pt plus 1pt minus 1pt}
+\newcommand{\en}[1]{\textenglish{#1}}
+\newcommand{\needlines}[1]{\par\vskip 0pt plus #1\baselineskip\penalty -100\vskip 0pt plus -#1\baselineskip}
+\newcommand{\heading}[1]{%
+  \par
+  \vskip 0pt plus 7\baselineskip\penalty -100\vskip 0pt plus -7\baselineskip
+  \vspace{0.95em}%
+  {\Large\bfseries #1}%
+  \par\vspace{0.45em}%
+  \nobreak
+}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries گزارش فنی پروژهٔ «زمان‌بند تطبیقی استنتاج مدل زبانی»}\\[0.6em]
+وضعیت پیاده‌سازی فاز اول و روش ارزیابی\\[0.5em]
+بخش نخست: سامیار لاجوردی، شمارهٔ دانشجویی: ۴۰۲۱۷۱۰۵۳\\
+بخش دوم: آرین اکبری، شمارهٔ دانشجویی: ۴۰۱۱۰۵۵۸۳
+\end{center}
+
+\heading{مسئله و محدودهٔ کار}
+
+وقتی مدل به درخواست‌های تعاملی پاسخ می‌دهد، هر پاسخ باید قبل از مهلت همان درخواست آماده شود. اجرای دقیق‌تر معمولاً زمان بیشتری می‌گیرد و تقریب بیشتر ممکن است کیفیت را پایین بیاورد. ایدهٔ پروژه این است که با توجه به زمان باقی‌مانده و منابع موجود، سطح محاسبه را انتخاب کنیم. برای همین، پایین آمدن میانگین \en{latency} به‌تنهایی کافی نیست؛ باید ببینیم چند درخواست به‌موقع تمام می‌شوند.
+
+در فاز اول، \en{baseline} و روش اندازه‌گیری را مشخص می‌کنیم و چند روش تقریب با تنظیم ثابت می‌سازیم. در فاز دوم، \en{scheduler} باید با توجه به مهلت و بار سیستم بین این روش‌ها انتخاب کند. این گزارش فقط کار و شواهد فاز اول را پوشش می‌دهد.
+
+\heading{مدل، دیتاست و معیار کیفیت}
+
+مدل انتخاب‌شده \en{HuggingFaceTB/SmolLM2-135M} با نسخهٔ ثابت زیر است:
+\begin{english}\small\centering
+93efa2f097d58c2a74874c7e644dbc9b0cee75a2\par
+\end{english}
+سخت‌افزار هدف، \en{Intel Core i7-13620H} روی \en{Windows x64} است. نسخه‌های نرم‌افزار هم ثابت‌اند: \mbox{\en{Python 3.11.9}}، \mbox{\en{PyTorch 2.9.1}} و \mbox{\en{Transformers 4.57.3}}. در اجرای پایه (\en{baseline})، مدل با \en{FP32}، هر ۳۰ لایه، \en{full attention} و \en{greedy decoding} کار می‌کند. برای مقایسهٔ منصفانه، همین مدل و محیط را در همهٔ آزمایش‌ها نگه می‌داریم.
+
+\begin{center}
+\small
+\textbf{جدول ۱ ـ تنظیمات ثابت ارزیابی}\\[0.4em]
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|p{3.2cm}|p{10.2cm}|}
+\hline
+\textbf{بخش} & \textbf{انتخاب ثبت‌شده} \\ \hline
+مدل و اجرا & \en{SmolLM2-135M}؛ پایهٔ \en{FP32} با ۳۰ لایه و توجه کامل \\ \hline
+سخت‌افزار هدف & \en{Windows x64} و \en{Intel Core i7-13620H} \\ \hline
+داده & ۲۵۶ نمونهٔ کالیبراسیون و ۲۵۶ نمونهٔ جداگانهٔ ارزیابی از \en{LAMBADA} \\ \hline
+معیار کیفیت & تطابق دقیق نخستین واژهٔ تولیدشده با واژهٔ پنهان‌شده \\ \hline
+\end{tabular}
+\end{center}
+
+دیتاست از بخش انگلیسی \en{LAMBADA} با نسخهٔ ثابت انتخاب شده است. فایل اولیه ۵۱۵۳ سطر دارد و بعد از حذف دو مورد تکراری، ۵۱۵۱ نمونهٔ یکتا می‌ماند. با \en{seed} برابر ۴۲، دو بخش جدا برمی‌داریم: ۲۵۶ نمونه برای \en{calibration} و ۲۵۶ نمونه برای ارزیابی. پاسخ درست را به مدل نمی‌دهیم. امتیازی هم که گزارش می‌کنیم مربوط به همین زیرمجموعه است، نه کل \en{LAMBADA}.
+
+در هر نمونه، آخرین واژهٔ متن را پنهان می‌کنیم و می‌سنجیم آیا نخستین واژهٔ خروجی دقیقاً همان است یا نه (\en{exact match}). حروف بزرگ و کوچک و نشانه‌گذاری هم مهم‌اند. خطا یا خروجی خالی امتیاز صفر می‌گیرد. این معیار مقایسه را تکرارپذیر می‌کند، ولی دربارهٔ کیفیت کلی یک پاسخ بلند چیزی نمی‌گوید.
+
+\heading{روش‌های تقریب پیاده‌سازی‌شده}
+
+\textbf{دقت عددی.} در حالت \en{FP16} کل مدل تبدیل می‌شود. حالت \en{INT8} از \en{dynamic quantization} برای لایه‌های خطیِ بخش \en{decoder} استفاده می‌کند و به موتور سازگار \en{x86/fbgemm} نیاز دارد. برای \en{FP6} و \en{INT4} فقط یک پیاده‌سازی مرجع داریم: وزن‌ها گرد می‌شوند، اما خود محاسبه با \en{FP32} انجام می‌شود. پس این دو حالت هنوز نشانهٔ شتاب سخت‌افزاری یا کاهش حافظهٔ واقعی نیستند.
+
+\textbf{توجه و توکن.} در \en{attention window}، هر توکن فقط به بخش تازه‌تری از متن قبلی دسترسی دارد و \en{KV cache} هم به همان اندازه محدود می‌شود. دو پنجرهٔ ۱۲۸ و ۲۵۶ توکنی آماده‌اند. در \en{token reduction}، قبل از اجرای مدل فقط ۵۰ یا ۷۵ درصدِ انتهایی ورودی را نگه می‌داریم و تعداد توکن‌های اولیه و پردازش‌شده را ثبت می‌کنیم.
+
+\begin{center}\begin{minipage}{0.82\linewidth}\centering
+\includegraphics[width=0.88\linewidth]{figures/attention-window.png}\\[0.3em]
+{\small شکل ۱ ـ نمای مفهومی توجه علّی کامل و پنجرهٔ محدود؛ خانهٔ تیره یعنی دسترسی مجاز. عدد ۳ فقط برای توضیح شکل است.}
+\end{minipage}\end{center}
+
+\textbf{خروج زودهنگام (\en{early exit}).} خروجی دو عمق پشت‌سرهم را با سر خروجی مشترک مدل بررسی می‌کنیم. اگر هر دو یک توکن را انتخاب کنند و احتمال آن از آستانه بالاتر باشد، همان گام را زودتر تمام می‌کنیم. اگر شرط برقرار نباشد، \en{cache} لازم برای ادامهٔ پاسخ در عمق کامل بازسازی می‌شود. زمان این بررسی و بازسازی هم جزو \en{latency} درخواست است.
+
+برای تنظیم \en{early exit}، عمق‌های ۱۰، ۱۵، ۲۰ و ۲۵ را با آستانه‌های ۰٫۸۰، ۰٫۹۰، ۰٫۹۵ و ۰٫۹۹ فقط روی دادهٔ \en{calibration} امتحان می‌کنیم. دقت نباید بیش از ۰٫۰۲ واحد از \en{baseline} پایین‌تر برود، توافق واژهٔ اول باید حداقل ۰٫۹۵ باشد و دست‌کم یک خروج واقعی رخ دهد. اگر هیچ‌کدام از ۱۶ حالت این شرط‌ها را نگذراند، \en{early exit} خاموش می‌ماند. پیش از ارزیابی هم اعتبار فایل کالیبراسیون دوباره چک می‌شود.
+
+\begin{center}\begin{minipage}{0.82\linewidth}\centering
+\includegraphics[width=0.92\linewidth]{figures/early-exit.png}\\[0.3em]
+{\small شکل ۲ ـ منطق خروج زودهنگام. هزینهٔ بررسی شرط و بازسازی حافظه در زمان پاسخ حساب می‌شود.}
+\end{minipage}\end{center}
+
+\needlines{13}
+\begin{center}
+\small
+\textbf{جدول ۲ ـ گزینه‌های آماده و محدودیت تفسیر آن‌ها}\\[0.4em]
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|p{3.1cm}|p{4.1cm}|p{6.2cm}|}
+\hline
+\textbf{گزینه} & \textbf{تنظیم ثابت} & \textbf{نکتهٔ ارزیابی} \\ \hline
+دقت عددی & \en{FP16, FP6, INT8, INT4} & \en{FP6/INT4} مسیر مرجع‌اند؛ کاهش حافظه یا شتاب سخت‌افزاری آن‌ها اثبات نشده است. \\ \hline
+پنجرهٔ توجه & ۱۲۸ و ۲۵۶ توکن & پنجره و \en{KV cache} باید با هم محدود شوند. \\ \hline
+کاهش توکن & نگه‌داری ۵۰ و ۷۵ درصد ورودی & شمار توکن‌ها ثبت می‌شود. \\ \hline
+خروج زودهنگام & ۱۶ حالت عمق و آستانه & انتخاب فقط پس از کالیبراسیون و گذر از شرط کیفیت مجاز است. \\ \hline
+\end{tabular}
+\end{center}
+
+\heading{روش ارزیابی و \en{profiling}}
+
+همهٔ حالت‌ها را با نمونه‌ها، \en{seed} و ابزار \en{profiling} یکسان می‌سنجیم. برای هر حالت، هشت درخواست \en{warmup} از دادهٔ کالیبراسیون داریم؛ بعد ۲۵۶ نمونهٔ ارزیابی را سه بار برای زمان‌سنجی اجرا می‌کنیم. امتیاز کیفیت از یک خروجی به‌ازای هر نمونه حساب می‌شود، نه از ۷۶۸ نمونهٔ مستقل. زمان بارگذاری مدل و آماده‌سازی دقت هم جدا از زمان پاسخ ثبت می‌شود.
+
+در خروجی \en{profiling}، زمان هر درخواست، میانگین و صدک‌های ۵۰، ۹۰، ۹۵ و ۹۹، خطاها و حافظهٔ \en{RSS} ثبت می‌شوند. نمونه‌برداری از حافظه ممکن است یک قلهٔ خیلی کوتاه را نبیند. برای انرژی هم فعلاً ابزار اندازه‌گیری معتبر روی سیستم هدف نداریم؛ پس مقدار آن را «در دسترس نیست» می‌گذاریم.
+
+\needlines{14}
+\begin{center}
+\small
+\textbf{جدول ۳ ـ خروجی‌های ارزیابی و معنای آن‌ها}\\[0.4em]
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{|p{2.6cm}|p{5.5cm}|p{5.4cm}|}
+\hline
+\textbf{شاخص} & \textbf{روش ثبت} & \textbf{مرز تفسیر} \\ \hline
+کیفیت & تطابق واژهٔ اول روی ۲۵۶ نمونه & محدود به همین وظیفه و زیرمجموعه \\ \hline
+زمان پاسخ & سه تکرار؛ میانگین و صدک‌های ۵۰ تا ۹۹ & زمان بارگذاری جداگانه ثبت می‌شود \\ \hline
+حافظه & قلهٔ نمونه‌برداری‌شدهٔ \en{RSS} & قلهٔ کوتاه شاید دیده نشود \\ \hline
+انرژی & فقط با ابزار معتبر در محیط هدف & فعلاً «در دسترس نیست» \\ \hline
+مهلت زمانی & نسبت درخواست‌های دیررس در بارهای مختلف & در فاز دوم اندازه‌گیری می‌شود \\ \hline
+\end{tabular}
+\end{center}
+
+برای تکرار آزمایش، از ریشهٔ مخزن به‌ترتیب دیتاست را آماده می‌کنیم، \en{early exit} را کالیبره می‌کنیم، تنظیم‌های ثابت را \en{profile} می‌کنیم و در آخر گزارش را می‌سازیم. دستورهای دقیق در \en{docs/phase1-b.md} هستند. هر اجرای تازه باید پوشهٔ خروجی جدا داشته باشد.
+
+\begin{center}\begin{minipage}{0.95\linewidth}\centering
+\includegraphics[width=0.98\linewidth]{figures/pipeline.png}\\[0.3em]
+{\small شکل ۳ ـ مسیر داده تا گزارش. این شکل مراحل اجرا را نشان می‌دهد و نمودار نتیجهٔ آزمایش نیست.}
+\end{minipage}\end{center}
+
+\heading{وضعیت تست‌ها و نتایج}
+
+فهرست نمونه‌های دیتاست واقعی با نسخهٔ ثابت ساخته و بررسی شده است. روش‌های تقریب روی مدل واقعی در \en{macOS} یک تست کارکردی کوتاه داشته‌اند و یک درخواست هم با ابزار مشترک \en{profiling} اجرا شده است. فعلاً ۴۱ تست خودکار پاس شده و یک تست به‌خاطر تفاوت محیط اجرا نشده است. این‌ها سالم بودن مسیر کد را نشان می‌دهند؛ هنوز دربارهٔ کیفیت یا سرعت روی سیستم هدف نتیجه‌ای نمی‌دهند.
+
+اجرای کامل ۲۵۶ نمونه‌ای روی \en{Windows}، کالیبراسیون واقعی \en{early exit} و \en{profiling} همهٔ حالت‌ها هنوز انجام نشده‌اند. به همین دلیل این نسخه جدول عددی کیفیت و \en{latency} یا نمودار مصرف منابع ندارد. وقتی خروجی‌های کامل برسند، ابزار گزارش‌ساز دادهٔ ناقص یا ناسازگار را رد می‌کند و جدول‌ها و نمودارهای واقعی را می‌سازد.
+
+\heading{مقایسه‌های لازم برای نتیجه‌گیری}
+
+در پایان باید \en{baseline}، حالت‌های ثابتِ دقت و تقریب، و \en{scheduler} تطبیقی را روی یک دیتاست و یک سخت‌افزار مقایسه کنیم. شکل زیر فقط ایدهٔ رابطهٔ زمان و کیفیت را نشان می‌دهد؛ نقطه‌های واقعی بعد از آزمایش به آن اضافه می‌شوند.
+
+\begin{center}\begin{minipage}{0.80\linewidth}\centering
+\includegraphics[width=0.95\linewidth]{figures/tradeoff.png}\\[0.3em]
+{\small شکل ۴ ـ نمودار مفهومی هدف: پاسخ پیش از مهلت و بالاتر از حد کیفیت. هیچ نقطه یا عددی از آزمایش در این شکل نیست.}
+\end{minipage}\end{center}
+
+\begin{center}
+\small
+\textbf{جدول ۴ ـ مقایسه‌هایی که برای گزارش نهایی لازم‌اند}\\[0.4em]
+\renewcommand{\arraystretch}{1.30}
+\begin{tabular}{|p{3.2cm}|p{6.0cm}|p{4.3cm}|}
+\hline
+\textbf{روش} & \textbf{مبنای اجرا} & \textbf{وضعیت دادهٔ تجربی} \\ \hline
+تنظیم پیش‌فرض & \en{FP32}، توجه کامل، همهٔ لایه‌ها & پروفایل کامل هدف لازم است \\ \hline
+دقت و تقریب ثابت & یک تنظیم یکسان برای همهٔ درخواست‌ها & پروفایل کامل هدف لازم است \\ \hline
+سیاست تطبیقی & انتخاب گزینه با توجه به مهلت و بار & طراحی و ارزیابی فاز دوم \\ \hline
+\end{tabular}
+\end{center}
+
+\heading{جمع‌بندی و کار باقی‌مانده}
+
+کد فاز اول، حالت‌های ثابت و مسیر ساخت گزارش آماده‌اند. برای تمام کردن این فاز باید همهٔ حالت‌ها روی \en{Windows CPU} انتخاب‌شده اجرا شوند و عددهای واقعی کیفیت، \en{latency} و حافظه به گزارش اضافه شوند. بعد از آن، فاز دوم می‌تواند \en{scheduler} تطبیقی را بسازد و تعداد پاسخ‌های به‌موقع را زیر بارهای مختلف مقایسه کند. این نسخه، روش و وضعیت فعلی کار را ثبت می‌کند؛ نتیجهٔ نهایی پروژه هنوز نیست.
+
+{\small\textbf{فایل‌های مرجع:} تعریف مسئله در \mbox{\en{project\_description\_en.md}}، تنظیمات در \en{configs/} و راهنمای اجرا در \mbox{\en{docs/phase1-b.md}} است. کد و تست‌ها هم در \en{src/} و \en{tests/} هستند.}
+
+\end{document}
