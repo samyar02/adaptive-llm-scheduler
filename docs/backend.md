@@ -1,6 +1,6 @@
 # A3 CPU baseline backend
 
-The backend implements one-prompt, full-depth FP32 inference for the pinned SmolLM2-135M model. It does not implement approximation controls, dataset preparation, an experiment runner, profiling aggregation or a scheduler. See [the teammate handoff](TEAMMATE_HANDOFF.md) for the A/B boundary.
+A3 supplied one-prompt, full-depth FP32 inference for the pinned SmolLM2-135M model. Arian's merged B implementation extends the same backend with static precision, attention-window, suffix-token and early-exit controls. Dataset preparation, experiment orchestration and profiling aggregation remain separate components; no adaptive scheduler is implemented. See [the teammate handoff](TEAMMATE_HANDOFF.md), [B run guide](phase1-b.md) and [selected-machine provenance](windows-empirical-run.md).
 
 ## Setup and run
 
@@ -30,7 +30,7 @@ The JSON output contains backend identity, effective controls, completion text, 
 
 `InferenceRequest` contains prompt, output cap and seed; there is deliberately no reference-answer field. `GenerationResult` carries generated IDs, completion, token count, effective settings and EOS/length status. Exceptions represent failed requests; A4 must preserve them as failure records rather than silently omitting requests.
 
-`ExecutionOptions` is the static control surface. Currently only its defaults are accepted: FP32, full attention, all prompt tokens and full depth. FP16, FP6, INT8, INT4, window restriction, token reduction and early exit have explicit unsupported/unimplemented capability entries. Attempting them raises `UnsupportedConfiguration`. Their adapters remain B1–B4 work, owned by Arian-Akbari. Capability metadata in A1 describes feasibility; it is not runtime support.
+`ExecutionOptions` is the static control surface. Its defaults remain FP32, full attention, all prompt tokens and full depth. The merged B adapters add FP16 casting, FP6/INT4 reference weight rounding with FP32 arithmetic, dynamic INT8 decoder Linear conversion when x86/fbgemm is present, bounded attention windows, suffix token retention and intermediate-head early exit with cache fallback. Only one precision is prepared per resident backend; unsupported configurations raise explicitly. The actual pinned Windows Torch build exposes only onednn, so the current INT8 adapter is blocked; no engine substitution is made. Early exit requires calibration qualification before evaluation and remains unqualified in the user-revised empirical scope. Ownership remains Arian-Akbari's. A1 capability research alone does not establish runtime support.
 
 `named_stages()` exposes actual modules through a read-only mapping: `embedding`, `decoder.1` through `decoder.30`, each decoder's `.attention` and `.mlp`, `final_norm`, and `output_head`. A5 may register removable forward hooks on those modules; approximation adapters can build on the boundaries later. Exposing a boundary does not implement custom masks, intermediate exits, cache rebuilding or dynamic switching.
 
@@ -54,8 +54,8 @@ $env:RUN_MODEL_TESTS = '1'
 Remove-Item Env:RUN_MODEL_TESTS
 ```
 
-The default suite uses a tiny randomly initialized Llama and synthetic tokenizer without fetching model files. It checks deterministic continuation shape, eval/no-grad execution, stage access, token bounds, rejection of every unimplemented control, and nonfinite-logit failure. Without optional dependencies, tiny-model tests skip while configuration/scoring tests still run. Real model tests are opt-in, CPU-only, and cache-only; prefetch using the smoke command above. No GPU test is required for this CPU baseline.
+The default suite uses a tiny randomly initialized Llama and synthetic tokenizer without fetching model files. It checks deterministic continuation shape, eval/no-grad execution, stage access, token bounds, static approximation controls and nonfinite-logit failure. INT8-specific branches run only if the required quantization engine exists; a passing test count does not prove that branch ran on this build. Without optional dependencies, tiny-model tests skip while configuration/scoring tests still run. Real model tests are opt-in, CPU-only, and cache-only; prefetch using the smoke command above. No GPU test is required for this CPU baseline.
 
 Validation completed on the selected machine: all 12 tests passed with `RUN_MODEL_TESTS=1`, including the cached real checkpoint and repeated-output check; `pip check` passed. The smoke request produced a nonempty continuation with 5 input and 8 generated tokens. Its actual CPU/FP32 model had 30 layers and 134,515,008 parameters. The downloaded safetensors SHA-256 matched the official LFS metadata. See [curated validation evidence](evidence/a3-validation.json) and [resolved Windows package versions](../requirements/backend-cpu-windows.lock.txt). Raw outputs and weights remain ignored.
 
-This validates the functional baseline only. Dataset quality, distributions/percentiles, resource instrumentation and baseline experiment results remain A4–A6/B5 deliverables. Approximation adapters and early-exit calibration are not validated by this smoke check.
+The historical A3 smoke validates the functional baseline only. The later [full A6 dataset baseline](baseline-report.md) and [fixed-option evidence](windows-empirical-run.md) are separate hardware experiments; neither the A3 smoke nor tiny-model tests replace them. Early-exit empirical qualification remains open.

@@ -50,3 +50,10 @@ Raw artifacts contain dataset text and outputs and must stay under ignored `data
 Tests cover deterministic reordered inputs, duplicate isolation, exclusions, checksum/protocol/config errors, manifest tampering, evaluation opt-in, no reference field in backend requests, failure retention, initialization/interrupt/deferred status and overwrite refusal. Backend test doubles are explicitly labelled synthetic.
 
 Real preparation verified 5,153 rows, removed two duplicates, and selected 256 calibration, 256 evaluation and 4,639 reserve IDs. No prompts were malformed, empty or over the token limit. The real eight-request smoke was correctly deferred before model loading: available memory was 2,380,455,936 bytes against the required 6,442,450,944 bytes. Zero model requests were attempted, and no dataset quality result is claimed. A3 previously validated the model itself; an end-to-end dataset run must be retried when enough memory is available. See [curated validation evidence](evidence/a4-validation.json). The A6 teammate review and full baseline handoff remain pending.
+
+Subsequent hardware evidence: the historical A4 deferred attempt above is
+preserved. The fresh [full A6 baseline](baseline-report.md) passed the unchanged
+memory gate and completed all 776 calibration requests. Its dataset measurements
+supersede the need to retry that smoke for empirical coverage; A6 teammate
+acceptance remains pending. Current fixed-option scope and exact blockers are
+recorded in [Windows provenance](windows-empirical-run.md).

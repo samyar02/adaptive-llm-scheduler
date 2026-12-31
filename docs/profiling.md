@@ -64,3 +64,11 @@ Summaries include run lifecycle status and a quality-coverage flag. Incomplete o
 Functional tests cover hand-checked percentile values, failures retaining elapsed time, missing memory/energy semantics, matched permutations, repeat-independent quality counts, hook cleanup and sampled-RSS stopping. Diagnostic hooks were exercised on a real tiny Torch Linear module; fixtures used for runner/failure scenarios are explicitly synthetic and are not model benchmarks. The actual Windows reader and monotonic wall timer were also probed without model inference.
 
 The real pinned-model profile was **deferred** by the unchanged memory admission rule: 2,300,964,864 bytes available versus 6,442,450,944 required. No model profiling requests ran and no LLM latency/quality/energy result is claimed. [Curated validation evidence](evidence/a5-validation.json) records this distinction. Retry with a new output directory when sufficient memory is available. A6 must still run/validate the full baseline and obtain teammate handoff review; B1–B6 remain reserved for Arian-Akbari.
+
+Subsequent hardware evidence: that A5 attempt remains a historical deferred
+record. A fresh [A6 full calibration profile](baseline-report.md) now has 776
+successful requests and validated quality, latency percentiles and sampled RSS;
+the admission gate and RSS budget were not lowered. A6 teammate acceptance
+remains pending. Arian's merged B code uses the same profiler for the
+[selected-machine fixed-option experiment](windows-empirical-run.md); no
+functional-test or macOS timings are pooled into its Windows measurements.

@@ -40,18 +40,28 @@ The real pinned checkpoint ran on the selected CPU and passed repeated-output va
 
 ## A5 CPU profiling
 
-A5 provides [CPU profiling](profiling.md): monotonic service timings, optional diagnostic model/layer hooks, sampled current and lifetime-peak RSS, matched warmups/repetitions, quality and percentile aggregates. CPU-only profiling rejects other devices rather than timing unsynchronized accelerators. Energy is explicitly unavailable without validated instrumentation. The RSS budget is cooperatively checked after requests, not an OS cap. The real model profile remains deferred by the unchanged admission gate; implementation tests are not LLM benchmark results.
+A5 provides [CPU profiling](profiling.md): monotonic service timings, optional diagnostic model/layer hooks, sampled current and lifetime-peak RSS, matched warmups/repetitions, quality and percentile aggregates. CPU-only profiling rejects other devices rather than timing unsynchronized accelerators. Energy is explicitly unavailable without validated instrumentation. The RSS budget is cooperatively checked after requests, not an OS cap. The full A6 calibration baseline subsequently passed the unchanged admission gate; see baseline-report.md. Earlier deferred records and implementation tests remain distinct from the completed hardware benchmark.
 
 ## B1–B6 Phase 1 implementation
 
 `backend.py` now prepares one resident precision configuration before inference. FP16 casts the full model; INT8 dynamically quantizes decoder Linear modules with an x86/fbgemm engine; FP6 E3M2 and symmetric groupwise INT4 round decoder Linear weights and dequantize them to FP32. The latter two are numerical reference implementations: they have no packed-weight memory reduction or native arithmetic speedup. The attention-window path masks every decoder layer and evicts older KV entries; token reduction keeps the latest prompt tokens before prefill and reindexes positions contiguously. These controls are static per run.
 
-The early-exit path evaluates the shared head after adjacent decoder depths; a failed confidence test rebuilds full-depth cache for the actual emitted prefix. Calibration uses only the calibration split and rejects candidates with failures. The selected depth and threshold, if any, are tied to protocol and manifest hashes before evaluation. `suite.py` runs every static option through A5's shared `experiments profile` path, including its request timing, RSS sampling, and explicit energy unavailability. A completed suite is required before `reporting.py` can generate a Phase 1 report and figures. Actual selected-hardware approximation profiles and report remain pending; local synthetic tests do not establish quality or speed.
+The early-exit path evaluates the shared head after adjacent decoder depths; a failed confidence test rebuilds full-depth cache for the actual emitted prefix. Calibration uses only the calibration split and rejects candidates with failures. The selected depth and threshold, if any, are tied to protocol and manifest hashes before evaluation. `suite.py` runs every static option through A5's shared `experiments profile` path, including its request timing, RSS sampling, and explicit energy unavailability. A completed suite is required before `reporting.py` can generate a Phase 1 report and figures. Eight fixed-option selected-hardware profiles and the explicit ninth-option INT8 preparation failure are now validated; see phase1-report.md and windows-empirical-run.md. INT8 measurements and early-exit qualification remain open; the latter was deferred by explicit user decision. Local synthetic tests remain functional evidence rather than benchmark measurements.
 
 ## Open decisions
 
-- Retry the dataset smoke with adequate available RAM; full baseline validation remains A6.
-- Selected-hardware validation of approximation controls and unsupported-path disposition (B1–B4).
-- Empirical quality measurements and early-exit calibration for the A2 protocol (B4/B5).
+- A6 full hardware baseline is validated; teammate acceptance remains pending.
+- Eight fixed-option Windows profiles are complete. Native INT8 is blocked by the pinned build exposing only onednn while the adapter requires x86/fbgemm; no substitution was made (B1). Early-exit hardware qualification remains open (B4).
+- Eight fixed-option quality measurements are complete; INT8 measurements and early-exit calibration/qualified evaluation remain open (B1/B4/B5).
 - Queueing, concurrency, admission, and cancellation behavior.
 - Validated CPU energy instrumentation, if available on the selected hardware.
+
+## Windows empirical scope and provenance
+
+The user requested execution of Arian's merged Phase 1 controls on the selected i7-13620H Windows host. The 6 GiB free-memory gate and 4 GiB cooperative RSS budget are unchanged. The A6 baseline uses calibration samples; fixed-option comparisons use the separate held-out evaluation samples. Each uses eight warmups and three timing repetitions; quality has 256 unique observations, not 768 independent observations.
+
+The unfinished early-exit calibration was explicitly stopped at the user's request. The current suite therefore contains only the nine prespecified fixed options, without a calibration file or selected early-exit configuration. Qualification of the 16 depth/threshold pairs remains open; no failed-candidate conclusion follows from interruption. No model, manifest, scorer, precision adapter, seed, or timing boundary was changed to accelerate the run. Reporting-only changes accept legacy default-option records and place plot labels outside overlapping measured points. Exact source hashes accompany the aggregate evidence.
+
+## Open FP6 timing result
+
+Clean FP6 timing remains open: the original full profile includes a 128.499590 s standby interval. A fresh full retry was deferred before model loading with 3,488,296,960 bytes available versus 6,442,450,944 required. The original observations remain starred in the report; no samples or memory thresholds were altered. INT4 has a successful full fresh profile, with its original standby-affected attempt retained. Eight complete records therefore do not mean eight uncontaminated latency profiles or full Phase 1 completion.

@@ -4,6 +4,15 @@ Status: research and selection complete, awaiting teammate review. Checked 2026-
 
 Subsequent A3 update: the [CPU FP32 backend](backend.md) has now been implemented and functionally validated on the pinned checkpoint. This does not validate the approximation paths below; the original A1 source-audit evidence remains historical.
 
+Current empirical update: the full [A6 calibration baseline](baseline-report.md)
+is validated, and eight of Arian's merged static controls have complete profiles on the selected
+Windows host; the ninth option, INT8, has explicit preparation-failure evidence; see [run provenance](windows-empirical-run.md). The original matrix
+below is an A1 feasibility audit, not a current support claim. The pinned
+Torch 2.9.1+cpu build exposes only `['onednn']`, while the INT8 adapter requires
+`x86`/`fbgemm`; that configuration is blocked rather than replaced. FP6/INT4
+remain FP32 reference emulations. Early-exit qualification remains open after
+the user explicitly stopped its unfinished calibration.
+
 ## Selection
 
 Use `HuggingFaceTB/SmolLM2-135M` at revision `93efa2f097d58c2a74874c7e644dbc9b0cee75a2`, including the tokenizer at that revision. Load safetensors with `trust_remote_code=False`. Select CPython 3.11.9, PyTorch 2.9.1 and Transformers 4.57.3, Windows x86-64 CPU eager execution. Published Python 3.11 Windows wheels were verified; joint runtime compatibility has not been tested. See [selection configuration](../configs/backend-selection.json), [direct dependency pins](../requirements/backend-cpu.txt), and [retrieved upstream evidence](evidence/a1-upstream.json).

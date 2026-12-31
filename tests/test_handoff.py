@@ -80,5 +80,13 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(histogram([]), [])
         self.assertEqual(sum(b["count"] for b in histogram([1, 2, 3, 4])), 4)
 
+    def test_legacy_baseline_config_can_omit_new_optional_exit_threshold(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            run, _ = self.fixture(path)
+            run["config"]["execution_options"].pop("exit_threshold")
+            (path/"run.json").write_text(json.dumps(run))
+            self.assertTrue(curate(path)["baseline_validated"])
+
 
 if __name__ == "__main__": unittest.main()

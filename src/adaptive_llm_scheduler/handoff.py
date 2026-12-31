@@ -58,7 +58,7 @@ def curate(directory):
          manifest.get("tokenizer", {}).get("revision") == MODEL_REVISION,
          "Manifest protocol/tokenizer differs from baseline"),
         (run["config"]["subset"] == "calibration", "Expected calibration baseline, not held-out or smoke"),
-        (run["config"]["execution_options"] == vars(ExecutionOptions()), "Baseline approximation enabled"),
+        (ExecutionOptions(**run["config"]["execution_options"]) == ExecutionOptions(), "Baseline approximation enabled"),
         (run.get("profiling") is True and not run.get("stage_timings"), "Expected service profile without diagnostic hooks"),
         (run["attempted"] == 776 and run["failures"] == 0, "Expected 8 warmups and 768 measured requests without failures"),
         (summary.get("run_status") == "completed" and summary.get("timing_complete") is True, "Incomplete profile"),

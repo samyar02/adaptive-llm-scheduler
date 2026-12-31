@@ -1,0 +1,710 @@
+{
+  "schema": "windows-phase1-empirical-validation-v1",
+  "status": "fixed_suite_attempted_failed_options_and_early_exit_open",
+  "artifact_root": "results/windows-phase1-20261230T210621Z",
+  "source_base_commit": "dfa46b3689166b9fd2d854afecc61eda3e914857",
+  "reported_suite": "phase1-suite-reviewed",
+  "comparison_provenance": {
+    "kind": "comparison_from_recorded_profiles",
+    "original_suite_directory": "results/windows-phase1-20261230T210621Z/phase1-suite",
+    "all_nine_original_options_attempted": true,
+    "all_original_artifacts_preserved": true,
+    "replacements": [
+      {
+        "option": "int4-reference",
+        "original_directory": "results/windows-phase1-20261230T210621Z/phase1-suite/int4-reference",
+        "selected_directory": "results/windows-phase1-20261230T210621Z/int4-retry-awake",
+        "original_run_id": "0885284d4cac4526b8cc9a1cd63fba5b",
+        "selected_run_id": "b3bb533c1e13436abcd8013c997d1349",
+        "reason": "Original service timer includes corroborated Modern Standby; fresh full profile selected, no samples trimmed.",
+        "selection_not_based_on_quality": true,
+        "identical_outputs_across_attempts": true,
+        "original_latency_seconds": {
+          "count": 768,
+          "mean": 1.9981958954427084,
+          "stddev": 38.41068033619855,
+          "min": 0.537848,
+          "max": 1065.0783187,
+          "p50": 0.58931345,
+          "p90": 0.69197484,
+          "p95": 0.767530485,
+          "p99": 0.9227510880000013
+        },
+        "selected_latency_seconds": {
+          "count": 768,
+          "mean": 1.647803278125,
+          "stddev": 0.9409680795990037,
+          "min": 0.5348254,
+          "max": 4.6335283,
+          "p50": 1.7543807500000002,
+          "p90": 3.0043956700000005,
+          "p95": 3.2777391049999998,
+          "p99": 3.894485340000005
+        },
+        "original_repeat_means_seconds": [
+          0.591680887109375,
+          0.594744771875,
+          4.80816202734375
+        ],
+        "selected_repeat_means_seconds": [
+          1.35207011015625,
+          1.199073441015625,
+          2.392266283203125
+        ],
+        "corroborating_power_events": [
+          {
+            "TimeCreated": "2026-12-31T08:22:09.4100895+03:30",
+            "Id": 507,
+            "ProviderName": "Microsoft-Windows-Kernel-Power",
+            "Message": "The system is exiting Modern Standby \r\n\r\nReason: Input Keyboard."
+          },
+          {
+            "TimeCreated": "2026-12-31T08:04:19.2918484+03:30",
+            "Id": 506,
+            "ProviderName": "Microsoft-Windows-Kernel-Power",
+            "Message": "The system is entering Modern Standby \r\n\r\nReason: Idle Timeout."
+          }
+        ]
+      }
+    ],
+    "tainted_profiles": [
+      {
+        "option": "fp6-reference",
+        "max_seconds": 128.4995897,
+        "reason": "Original timing contains corroborated Modern Standby; clean retry was memory-deferred."
+      }
+    ],
+    "deferred_attempts": [
+      {
+        "option": "fp6-reference",
+        "run_id": "f73b073453b8400692de3c68ca2863ee",
+        "status": "deferred",
+        "attempted_requests": 0,
+        "reason": "Available memory 3488296960 bytes below required 6442450944 bytes",
+        "empirical_result_open": true
+      }
+    ],
+    "sleep_guard": "Temporary ES_CONTINUOUS|ES_SYSTEM_REQUIRED; no display or power-plan changes; released after experiments.",
+    "precision_model_data_protocol_seed_unchanged": true,
+    "quality_examples_still_256_not_new_independent_samples": true
+  },
+  "source_sha256": {
+    "backend.py": "80c37c94899e165ec8c3a964f985b0939b031d49916a5f23340726dfaa51a8e7",
+    "calibration.py": "3554457f38a61143a586e5c5136b7465a8fdeb50d7b930d976c9a525697c0157",
+    "early_exit.py": "54892dc9df8f5e21e57a6b267b50a5a81970c52d4b46e9a5bcf1b5848872f0dc",
+    "evaluation.py": "27004246dd23b3502d7b1b1549812db1c2646a2f02a56613ed7b0c6f2410c55f",
+    "experiments.py": "5ec94f4bf3221fd9d4827df423a1c53496cfb83f8082575366e00b4113237367",
+    "handoff.py": "08ff32eff9750fb6b9118bcab3b388b419d1c4b4bb4d95eafca96f7098fde5cf",
+    "precision.py": "abfb0e4d24d1d0847e15293805244b6943b514a51f650542bd8b1e47b44cdb70",
+    "profiling.py": "7ed413bb174f0320b4516035112e8336d8731f6ce5b6ef044d5759d5c2588511",
+    "reporting.py": "5b08b7dfe810aba57c2991f9a267862146912909b80ea5d68e7b8347e5920068",
+    "suite.py": "373d4cc1c41090ca8065d58cd5bc18a7f377c03c9dfca862ea5259c8d4842499",
+    "window.py": "13515e2c6e5f5b01ab420319ae7fe16d1e4f5f48a35e743bade19e670800853b",
+    "__init__.py": "812da7d61892e7ba2bcecb4f75de55e8696e79833b29db6aa61708fc0ccf52fb",
+    "__main__.py": "7f6ff970e3ae9fe24da14d6590671ae575f1d1a33b917f0550cdc38dad137600"
+  },
+  "source_changes": "Profiled source has handoff legacy-option compatibility and plot label fixes. Post-run reporting adds explicit failed-option export with original-source snapshot verification. Inference source unchanged.",
+  "report_source_sha256": {
+    "backend.py": "80c37c94899e165ec8c3a964f985b0939b031d49916a5f23340726dfaa51a8e7",
+    "calibration.py": "3554457f38a61143a586e5c5136b7465a8fdeb50d7b930d976c9a525697c0157",
+    "early_exit.py": "54892dc9df8f5e21e57a6b267b50a5a81970c52d4b46e9a5bcf1b5848872f0dc",
+    "evaluation.py": "27004246dd23b3502d7b1b1549812db1c2646a2f02a56613ed7b0c6f2410c55f",
+    "experiments.py": "5ec94f4bf3221fd9d4827df423a1c53496cfb83f8082575366e00b4113237367",
+    "handoff.py": "08ff32eff9750fb6b9118bcab3b388b419d1c4b4bb4d95eafca96f7098fde5cf",
+    "precision.py": "abfb0e4d24d1d0847e15293805244b6943b514a51f650542bd8b1e47b44cdb70",
+    "profiling.py": "7ed413bb174f0320b4516035112e8336d8731f6ce5b6ef044d5759d5c2588511",
+    "reporting.py": "9b52faf85679162c7ce280e933522ac7c7f22e80c650b80b13c930db88b05972",
+    "suite.py": "373d4cc1c41090ca8065d58cd5bc18a7f377c03c9dfca862ea5259c8d4842499",
+    "window.py": "13515e2c6e5f5b01ab420319ae7fe16d1e4f5f48a35e743bade19e670800853b",
+    "__init__.py": "812da7d61892e7ba2bcecb4f75de55e8696e79833b29db6aa61708fc0ccf52fb",
+    "__main__.py": "7f6ff970e3ae9fe24da14d6590671ae575f1d1a33b917f0550cdc38dad137600"
+  },
+  "hardware": {
+    "cpu": [
+      {
+        "Name": "13th Gen Intel(R) Core(TM) i7-13620H",
+        "NumberOfCores": 10,
+        "NumberOfLogicalProcessors": 16
+      }
+    ],
+    "memory": {
+      "TotalPhysicalMemory": 16857817088
+    },
+    "os": {
+      "Caption": "Microsoft Windows 11 Home",
+      "Version": "10.0.26300",
+      "OSArchitecture": "64-bit"
+    },
+    "gpu": [
+      {
+        "Name": "Intel(R) UHD Graphics",
+        "DriverVersion": "32.0.101.7076"
+      }
+    ]
+  },
+  "observed_runtime_power": {
+    "observed_during": "int4-retry-awake",
+    "ac_line_status": 1,
+    "battery_saver_enabled": false,
+    "power_scheme": "Balanced",
+    "power_scheme_guid": "381b4222-f694-41f0-9685-ff5bb260df2e",
+    "power_plan_changed_by_agent": false,
+    "cpu_frequency_or_thermal_state_pinned": false,
+    "earlier_power_state_not_recorded": true
+  },
+  "software": {
+    "python": "3.11.9",
+    "torch": "2.9.1+cpu",
+    "transformers": "4.57.3",
+    "platform": "Windows-10-10.0.26300-SP0"
+  },
+  "protocol_sha256": "4bbb52c9dae5983bba86336c06e575a2f84059001a4bb7564c3b488cd539ab09",
+  "manifest_sha256": "5f93023207fb655cedf348108a713651f944f6a5bb7520d50e7fd1aaf6d64b4a",
+  "model_id": "HuggingFaceTB/SmolLM2-135M",
+  "model_revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+  "dataset_revision": "900124bf3b8235c6daf21033af9948b3f07346c4",
+  "dataset_sha256": "4aa8d02cd17c719165fc8a7887fddd641f43fcafa4b1c806ca8abc31fabdb226",
+  "seed": 42,
+  "timing_repeats": 3,
+  "warmups_per_option": 8,
+  "unique_quality_examples_per_option": 256,
+  "measured_requests_per_option": 768,
+  "total_requests_per_option": 776,
+  "intra_op_threads": 4,
+  "inter_op_threads": 1,
+  "energy": {
+    "available": false,
+    "reason": "No validated joule meter"
+  },
+  "minimum_free_memory_bytes": 6442450944,
+  "process_rss_budget_bytes": 4294967296,
+  "a6_teammate_acceptance": false,
+  "early_exit": {
+    "status": "not_completed_user_requested_omission",
+    "selected": null,
+    "selected_is_not_a_calibration_conclusion": true,
+    "completed_candidate_count": "not recorded by interrupted implementation",
+    "early_exit_evaluation": "not_run",
+    "fixed_option_evaluation": {
+      "examples": 256,
+      "repeats": 3,
+      "warmups": 8
+    },
+    "reason": "User explicitly requested skipping early-exit calibration and leaving it open to accelerate fixed-option measurements."
+  },
+  "options": [
+    {
+      "option": "fp32",
+      "run_id": "599b9c5eb15b455f8926fc8dd7fc0bf5",
+      "quality": {
+        "unique_requests": 256,
+        "correct": 4,
+        "accuracy": 0.015625,
+        "wilson95": [
+          0.006092598203366294,
+          0.039479262709196654
+        ],
+        "complete": true
+      },
+      "latency_contaminated_by_standby": false,
+      "clean_latency_empirical_result_open": false,
+      "measured_requests": 768,
+      "unique_quality_examples": 256,
+      "warmup_requests": 8,
+      "failures": 0,
+      "warmup_failures": 0,
+      "repeat_output_mismatches": 0,
+      "raw_repeat_outputs_checked": true,
+      "latency_seconds": {
+        "count": 768,
+        "mean": 0.6041660506510417,
+        "stddev": 0.08325121832730702,
+        "min": 0.533369,
+        "max": 1.8295135,
+        "p50": 0.5862461999999999,
+        "p90": 0.65315934,
+        "p95": 0.7003019149999999,
+        "p99": 0.8486555740000004
+      },
+      "repeat_mean_seconds": [
+        0.583506191015625,
+        0.607635241796875,
+        0.621356719140625
+      ],
+      "repeat_mean_sd_seconds": 0.019162256788804927,
+      "max_sampled_request_rss_bytes": 1121636352,
+      "max_process_lifetime_peak_rss_bytes": 1142022144,
+      "memory_error_requests": 0,
+      "created_utc": "2026-12-31T03:44:22.272409+00:00",
+      "model_initialization_seconds": 0.5457869,
+      "precision_details": {
+        "implementation": "native",
+        "effective_dtype": "float32",
+        "weights": "float32",
+        "activations": "float32",
+        "preparation": "none"
+      },
+      "effective_controls_verified": true,
+      "original_input_tokens_mean": 80.23046875,
+      "processed_input_tokens_mean": 80.23046875,
+      "max_cached_kv_tokens": null
+    },
+    {
+      "option": "fp16",
+      "run_id": "a9928aee543e4b62bb22d3569f43110d",
+      "quality": {
+        "unique_requests": 256,
+        "correct": 4,
+        "accuracy": 0.015625,
+        "wilson95": [
+          0.006092598203366294,
+          0.039479262709196654
+        ],
+        "complete": true
+      },
+      "latency_contaminated_by_standby": false,
+      "clean_latency_empirical_result_open": false,
+      "measured_requests": 768,
+      "unique_quality_examples": 256,
+      "warmup_requests": 8,
+      "failures": 0,
+      "warmup_failures": 0,
+      "repeat_output_mismatches": 0,
+      "raw_repeat_outputs_checked": true,
+      "latency_seconds": {
+        "count": 768,
+        "mean": 1.9733497962239583,
+        "stddev": 0.8011051429075194,
+        "min": 1.2100883,
+        "max": 6.624701,
+        "p50": 1.71068785,
+        "p90": 2.52661169,
+        "p95": 4.106712194999999,
+        "p99": 4.827068469000005
+      },
+      "repeat_mean_seconds": [
+        2.41488892890625,
+        1.75460596015625,
+        1.750554499609375
+      ],
+      "repeat_mean_sd_seconds": 0.3823894714169227,
+      "max_sampled_request_rss_bytes": 1497927680,
+      "max_process_lifetime_peak_rss_bytes": 1497931776,
+      "memory_error_requests": 0,
+      "created_utc": "2026-12-31T03:52:26.098156+00:00",
+      "model_initialization_seconds": 0.5150983,
+      "precision_details": {
+        "implementation": "native_dtype",
+        "effective_dtype": "float16",
+        "weights": "float16",
+        "activations": "float16",
+        "preparation": "one_time_model_cast",
+        "cpu_operator_validation": "per_request"
+      },
+      "effective_controls_verified": true,
+      "original_input_tokens_mean": 80.23046875,
+      "processed_input_tokens_mean": 80.23046875,
+      "max_cached_kv_tokens": null
+    },
+    {
+      "option": "fp6-reference",
+      "run_id": "a8d951ed170c4aab89385a3316df8521",
+      "quality": {
+        "unique_requests": 256,
+        "correct": 1,
+        "accuracy": 0.00390625,
+        "wilson95": [
+          0.0006898821669617927,
+          0.021790975380582514
+        ],
+        "complete": true
+      },
+      "latency_contaminated_by_standby": true,
+      "clean_latency_empirical_result_open": true,
+      "measured_requests": 768,
+      "unique_quality_examples": 256,
+      "warmup_requests": 8,
+      "failures": 0,
+      "warmup_failures": 0,
+      "repeat_output_mismatches": 0,
+      "raw_repeat_outputs_checked": true,
+      "latency_seconds": {
+        "count": 768,
+        "mean": 0.8036465438802084,
+        "stddev": 4.620575236729154,
+        "min": 0.4318881,
+        "max": 128.4995897,
+        "p50": 0.58227875,
+        "p90": 0.66221979,
+        "p95": 0.77555259,
+        "p99": 2.11754175
+      },
+      "repeat_mean_seconds": [
+        1.096813619140625,
+        0.713845407421875,
+        0.600280605078125
+      ],
+      "repeat_mean_sd_seconds": 0.2601623370040404,
+      "max_sampled_request_rss_bytes": 1158545408,
+      "max_process_lifetime_peak_rss_bytes": 1158549504,
+      "memory_error_requests": 0,
+      "created_utc": "2026-12-31T04:18:09.690263+00:00",
+      "model_initialization_seconds": 0.8520677,
+      "precision_details": {
+        "implementation": "emulated_weight_rounding",
+        "effective_dtype": "float32",
+        "weights": "e3m2_dequantized_float32",
+        "activations": "float32",
+        "arithmetic": "float32",
+        "affected_modules": 210,
+        "group_size": null,
+        "preparation": "one_time_weight_rounding",
+        "packed_memory": false,
+        "native_acceleration": false
+      },
+      "effective_controls_verified": true,
+      "original_input_tokens_mean": 80.23046875,
+      "processed_input_tokens_mean": 80.23046875,
+      "max_cached_kv_tokens": null
+    },
+    {
+      "option": "int4-reference",
+      "run_id": "b3bb533c1e13436abcd8013c997d1349",
+      "quality": {
+        "unique_requests": 256,
+        "correct": 3,
+        "accuracy": 0.01171875,
+        "wilson95": [
+          0.003993287123007758,
+          0.033881572667882304
+        ],
+        "complete": true
+      },
+      "latency_contaminated_by_standby": false,
+      "clean_latency_empirical_result_open": false,
+      "measured_requests": 768,
+      "unique_quality_examples": 256,
+      "warmup_requests": 8,
+      "failures": 0,
+      "warmup_failures": 0,
+      "repeat_output_mismatches": 0,
+      "raw_repeat_outputs_checked": true,
+      "latency_seconds": {
+        "count": 768,
+        "mean": 1.647803278125,
+        "stddev": 0.9409680795990037,
+        "min": 0.5348254,
+        "max": 4.6335283,
+        "p50": 1.7543807500000002,
+        "p90": 3.0043956700000005,
+        "p95": 3.2777391049999998,
+        "p99": 3.894485340000005
+      },
+      "repeat_mean_seconds": [
+        1.35207011015625,
+        1.199073441015625,
+        2.392266283203125
+      ],
+      "repeat_mean_sd_seconds": 0.6492463859271732,
+      "max_sampled_request_rss_bytes": 1398480896,
+      "max_process_lifetime_peak_rss_bytes": 1398480896,
+      "memory_error_requests": 0,
+      "created_utc": "2026-12-31T05:26:50.151345+00:00",
+      "model_initialization_seconds": 0.5985791,
+      "precision_details": {
+        "implementation": "emulated_weight_rounding",
+        "effective_dtype": "float32",
+        "weights": "symmetric_int4_dequantized_float32",
+        "activations": "float32",
+        "arithmetic": "float32",
+        "affected_modules": 210,
+        "group_size": 64,
+        "preparation": "one_time_weight_rounding",
+        "packed_memory": false,
+        "native_acceleration": false
+      },
+      "effective_controls_verified": true,
+      "original_input_tokens_mean": 80.23046875,
+      "processed_input_tokens_mean": 80.23046875,
+      "max_cached_kv_tokens": null
+    },
+    {
+      "option": "window-128",
+      "run_id": "48a16c9190c94eb3b40ead528ba53958",
+      "quality": {
+        "unique_requests": 256,
+        "correct": 4,
+        "accuracy": 0.015625,
+        "wilson95": [
+          0.006092598203366294,
+          0.039479262709196654
+        ],
+        "complete": true
+      },
+      "latency_contaminated_by_standby": false,
+      "clean_latency_empirical_result_open": false,
+      "measured_requests": 768,
+      "unique_quality_examples": 256,
+      "warmup_requests": 8,
+      "failures": 0,
+      "warmup_failures": 0,
+      "repeat_output_mismatches": 0,
+      "raw_repeat_outputs_checked": true,
+      "latency_seconds": {
+        "count": 768,
+        "mean": 0.5877810772135417,
+        "stddev": 0.061299833360495146,
+        "min": 0.5221437,
+        "max": 1.0760023,
+        "p50": 0.5695017,
+        "p90": 0.6532823700000001,
+        "p95": 0.693014535,
+        "p99": 0.8594759400000014
+      },
+      "repeat_mean_seconds": [
+        0.587656091015625,
+        0.585501165625,
+        0.590185975
+      ],
+      "repeat_mean_sd_seconds": 0.0023449042373355727,
+      "max_sampled_request_rss_bytes": 1122131968,
+      "max_process_lifetime_peak_rss_bytes": 1141313536,
+      "memory_error_requests": 0,
+      "created_utc": "2026-12-31T04:54:50.656192+00:00",
+      "model_initialization_seconds": 0.4596285,
+      "precision_details": {
+        "implementation": "native",
+        "effective_dtype": "float32",
+        "weights": "float32",
+        "activations": "float32",
+        "preparation": "none"
+      },
+      "effective_controls_verified": true,
+      "original_input_tokens_mean": 80.23046875,
+      "processed_input_tokens_mean": 80.23046875,
+      "max_cached_kv_tokens": 127
+    },
+    {
+      "option": "window-256",
+      "run_id": "ce3a50c36956418e996774c4aa42403e",
+      "quality": {
+        "unique_requests": 256,
+        "correct": 4,
+        "accuracy": 0.015625,
+        "wilson95": [
+          0.006092598203366294,
+          0.039479262709196654
+        ],
+        "complete": true
+      },
+      "latency_contaminated_by_standby": false,
+      "clean_latency_empirical_result_open": false,
+      "measured_requests": 768,
+      "unique_quality_examples": 256,
+      "warmup_requests": 8,
+      "failures": 0,
+      "warmup_failures": 0,
+      "repeat_output_mismatches": 0,
+      "raw_repeat_outputs_checked": true,
+      "latency_seconds": {
+        "count": 768,
+        "mean": 0.5978244587239584,
+        "stddev": 0.05890993975620533,
+        "min": 0.5212778,
+        "max": 0.9662633,
+        "p50": 0.5811978,
+        "p90": 0.66105643,
+        "p95": 0.71129735,
+        "p99": 0.8551755030000007
+      },
+      "repeat_mean_seconds": [
+        0.608114071484375,
+        0.592711500390625,
+        0.592647804296875
+      ],
+      "repeat_mean_sd_seconds": 0.008911122957719007,
+      "max_sampled_request_rss_bytes": 1115340800,
+      "max_process_lifetime_peak_rss_bytes": 1142206464,
+      "memory_error_requests": 0,
+      "created_utc": "2026-12-31T05:02:41.375428+00:00",
+      "model_initialization_seconds": 0.468618,
+      "precision_details": {
+        "implementation": "native",
+        "effective_dtype": "float32",
+        "weights": "float32",
+        "activations": "float32",
+        "preparation": "none"
+      },
+      "effective_controls_verified": true,
+      "original_input_tokens_mean": 80.23046875,
+      "processed_input_tokens_mean": 80.23046875,
+      "max_cached_kv_tokens": 155
+    },
+    {
+      "option": "tokens-50pct",
+      "run_id": "446bd437ff4b40a18bfb46684320d8c2",
+      "quality": {
+        "unique_requests": 256,
+        "correct": 2,
+        "accuracy": 0.0078125,
+        "wilson95": [
+          0.002145090367681419,
+          0.028032768301535768
+        ],
+        "complete": true
+      },
+      "latency_contaminated_by_standby": false,
+      "clean_latency_empirical_result_open": false,
+      "measured_requests": 768,
+      "unique_quality_examples": 256,
+      "warmup_requests": 8,
+      "failures": 0,
+      "warmup_failures": 0,
+      "repeat_output_mismatches": 0,
+      "raw_repeat_outputs_checked": true,
+      "latency_seconds": {
+        "count": 768,
+        "mean": 0.5551085381510417,
+        "stddev": 0.054218179001379194,
+        "min": 0.5003847,
+        "max": 1.1401744,
+        "p50": 0.53814825,
+        "p90": 0.6127619700000001,
+        "p95": 0.6504680949999999,
+        "p99": 0.7658640220000001
+      },
+      "repeat_mean_seconds": [
+        0.557116079296875,
+        0.555407366015625,
+        0.552802169140625
+      ],
+      "repeat_mean_sd_seconds": 0.0021724246312675396,
+      "max_sampled_request_rss_bytes": 1098924032,
+      "max_process_lifetime_peak_rss_bytes": 1142046720,
+      "memory_error_requests": 0,
+      "created_utc": "2026-12-31T05:10:39.592298+00:00",
+      "model_initialization_seconds": 0.4590265,
+      "precision_details": {
+        "implementation": "native",
+        "effective_dtype": "float32",
+        "weights": "float32",
+        "activations": "float32",
+        "preparation": "none"
+      },
+      "effective_controls_verified": true,
+      "original_input_tokens_mean": 80.23046875,
+      "processed_input_tokens_mean": 40.37109375,
+      "max_cached_kv_tokens": null
+    },
+    {
+      "option": "tokens-75pct",
+      "run_id": "1ddad4ccebc347ae8cfbc6158190f040",
+      "quality": {
+        "unique_requests": 256,
+        "correct": 2,
+        "accuracy": 0.0078125,
+        "wilson95": [
+          0.002145090367681419,
+          0.028032768301535768
+        ],
+        "complete": true
+      },
+      "latency_contaminated_by_standby": false,
+      "clean_latency_empirical_result_open": false,
+      "measured_requests": 768,
+      "unique_quality_examples": 256,
+      "warmup_requests": 8,
+      "failures": 0,
+      "warmup_failures": 0,
+      "repeat_output_mismatches": 0,
+      "raw_repeat_outputs_checked": true,
+      "latency_seconds": {
+        "count": 768,
+        "mean": 0.6358512591145834,
+        "stddev": 0.2436621864374669,
+        "min": 0.5133334,
+        "max": 2.3321634,
+        "p50": 0.5676718000000001,
+        "p90": 0.7058947700000002,
+        "p95": 0.9392744449999999,
+        "p99": 1.9919359600000004
+      },
+      "repeat_mean_seconds": [
+        0.74782880390625,
+        0.566659587109375,
+        0.593065386328125
+      ],
+      "repeat_mean_sd_seconds": 0.09787003862915612,
+      "max_sampled_request_rss_bytes": 1134845952,
+      "max_process_lifetime_peak_rss_bytes": 1140645888,
+      "memory_error_requests": 0,
+      "created_utc": "2026-12-31T05:18:05.068345+00:00",
+      "model_initialization_seconds": 0.4423752,
+      "precision_details": {
+        "implementation": "native",
+        "effective_dtype": "float32",
+        "weights": "float32",
+        "activations": "float32",
+        "preparation": "none"
+      },
+      "effective_controls_verified": true,
+      "original_input_tokens_mean": 80.23046875,
+      "processed_input_tokens_mean": 60.53515625,
+      "max_cached_kv_tokens": null
+    }
+  ],
+  "failed_options": [
+    {
+      "option": "int8",
+      "returncode": 1,
+      "status": "failed",
+      "attempted_requests": 0,
+      "reason": "No supported x86 dynamic INT8 engine: ['onednn']",
+      "empirical_result_open": true
+    }
+  ],
+  "int8_engine_audit": {
+    "torch": "2.9.1+cpu",
+    "supported_engines": [
+      "onednn"
+    ],
+    "selected_engine": "onednn",
+    "adapter_requires": [
+      "x86",
+      "fbgemm"
+    ],
+    "native_int8_status": "blocked_by_pinned_build_engine_support",
+    "fallback_substitution": false
+  },
+  "reproducibility_archive": {
+    "local_path": "results/windows-phase1-20261230T210621Z/phase1-suite-reviewed/phase1-reproducibility.zip",
+    "sha256": "4f7e8dff3a879cb58b9b624bed07bbd5bf73f31767d12bd49ceac151b6e5d04b",
+    "member_count": 85,
+    "crc_check_passed": true,
+    "sanitized_request_fields_checked": true,
+    "source_hashes_verified": true,
+    "isolated_report_regeneration_passed": true,
+    "byte_identical_regenerated_files": [
+      "phase1-report.md",
+      "quality-latency.png",
+      "latency-distribution.png",
+      "request-memory.png"
+    ],
+    "committed": false
+  },
+  "repository_validation": {
+    "tests_run": 44,
+    "passed": 43,
+    "skipped": 1,
+    "skip_reason": "Opt-in A3 cached-model test; real inference covered by empirical profiles",
+    "pip_check": "passed"
+  },
+  "pdf_validation": {
+    "path": "report/main.pdf",
+    "pages": 9,
+    "xelatex_passes": 2,
+    "all_pages_visually_reviewed": true,
+    "overfull_or_missing_reference_warnings": false,
+    "sha256": "7c434862d5ebdf79aef744b4495071c9d88e318467fea6323dacf083cac62869"
+  }
+}
